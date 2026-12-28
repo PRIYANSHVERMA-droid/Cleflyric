@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useCleflyricStore } from '@/store/useCleflyricStore';
 import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
 import { useSyncedLyricProgress } from '@/utils/lyricTimeline';
+import { resolveThemeAsset } from '@/utils/themeAssets';
 
 export const HogwartsLyricsOverlay = memo(function HogwartsLyricsOverlay() {
   const {
@@ -110,7 +111,7 @@ export const HogwartsLyricsOverlay = memo(function HogwartsLyricsOverlay() {
               }}
             />
             <img
-              src={`./hogwarts/${house.id}.png`}
+              src={resolveThemeAsset('hogwarts', `hogwarts/${house.id}.png`)}
               alt={`${house.name} emblem`}
               className="h-9 w-9 object-contain"
               style={{
@@ -139,7 +140,7 @@ export const HogwartsLyricsOverlay = memo(function HogwartsLyricsOverlay() {
         >
           <div className="flex items-center justify-center gap-4">
             <img
-              src="./hogwarts/hogwarts-crest.png"
+              src={resolveThemeAsset('hogwarts', 'hogwarts/hogwarts-crest.png')}
               alt="Hogwarts Crest"
               className="h-20 w-20 sm:h-24 sm:w-24 object-contain"
               style={{
@@ -148,7 +149,7 @@ export const HogwartsLyricsOverlay = memo(function HogwartsLyricsOverlay() {
             />
             {track && (
               <img
-                src={`./hogwarts/${house.id}.png`}
+                src={resolveThemeAsset('hogwarts', `hogwarts/${house.id}.png`)}
                 alt={`${house.name} emblem`}
                 className="h-12 w-12 sm:h-14 sm:w-14 object-contain opacity-95"
                 style={{

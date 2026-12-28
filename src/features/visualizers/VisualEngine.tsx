@@ -3,6 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  DynamicR3FSceneTheme,
+  DynamicStageTheme,
+} from '@/components/visuals/DynamicThemeHost';
+import {
   extractYouTubeVideoId,
   YouTubeVideoBackdrop,
 } from '@/components/visuals/YouTubeVideoBackdrop';
@@ -10,59 +14,18 @@ import { useCleflyricStore } from '@/store/useCleflyricStore';
 import { VisualizerMode } from '@/types/cleflyric';
 import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
 import { overlayTransition } from '@/utils/motion';
+import { isCoreTheme } from '@/utils/themeRegistry';
 import UniverseScene from './scenes/UniverseScene';
 
 const AmbientScene = lazy(() => import('./scenes/AmbientScene'));
-const HogwartsScene = lazy(() => import('./scenes/HogwartsScene'));
 const LyricsBackdropScene = lazy(() => import('./scenes/LyricsBackdropScene'));
 const PartyScene = lazy(() => import('./scenes/PartyScene'));
 const StarScene = lazy(() => import('./scenes/StarScene'));
 const ParticleDissolveStage = lazy(() =>
   import('@/features/lyrics/ParticleDissolveStage').then((m) => ({ default: m.ParticleDissolveStage }))
 );
-const WatercolorSplashStage = lazy(() =>
-  import('@/features/lyrics/WatercolorSplashStage').then((m) => ({ default: m.WatercolorSplashStage }))
-);
-const ScrapbookStage = lazy(() =>
-  import('@/features/lyrics/ScrapbookStage').then((m) => ({ default: m.ScrapbookStage }))
-);
-const KineticFlowStage = lazy(() =>
-  import('@/features/lyrics/KineticFlowStage').then((m) => ({ default: m.KineticFlowStage }))
-);
-const GlyphMotionStage = lazy(() => import('@/features/lyrics/GlyphMotionStage'));
-const NeonCardsStage = lazy(() =>
-  import('@/features/lyrics/NeonCardsStage').then((m) => ({ default: m.NeonCardsStage }))
-);
-const EditorialOSStage = lazy(() =>
-  import('@/features/lyrics/EditorialOSStage').then((m) => ({ default: m.EditorialOSStage }))
-);
-const StudioUIStage = lazy(() =>
-  import('@/features/lyrics/StudioUIStage').then((m) => ({ default: m.StudioUIStage }))
-);
-const CodeIDEStage = lazy(() =>
-  import('@/features/lyrics/CodeIDEStage').then((m) => ({ default: m.CodeIDEStage }))
-);
-const OrbitKineticStage = lazy(() =>
-  import('@/features/lyrics/OrbitKineticStage').then((m) => ({ default: m.OrbitKineticStage }))
-);
-const DJModeStage = lazy(() =>
-  import('./DJModeStage').then((m) => ({ default: m.DJModeStage }))
-);
-const ConstellationWaveStage = lazy(() => import('./ConstellationWaveStage'));
-const PlasmaWaveStage = lazy(() =>
-  import('./PlasmaWaveStage').then((m) => ({ default: m.PlasmaWaveStage }))
-);
-const DoomStage = lazy(() =>
-  import('./DoomStage').then((m) => ({ default: m.DoomStage }))
-);
-const LyricCoverStage = lazy(() =>
-  import('./LyricCoverStage').then((m) => ({ default: m.LyricCoverStage }))
-);
-const PeriodicTableStage = lazy(() =>
-  import('./PeriodicTableStage').then((m) => ({ default: m.PeriodicTableStage }))
-);
-const NucleosynthesisStage = lazy(() =>
-  import('./NucleosynthesisStage').then((m) => ({ default: m.NucleosynthesisStage }))
+const LyricCinemaStage = lazy(() =>
+  import('@/features/lyrics/LyricCinemaStage').then((m) => ({ default: m.LyricCinemaStage }))
 );
 
 interface VisualEngineProps {
@@ -78,11 +41,17 @@ const CAMERA_CONFIG = {
   far: 100,
 };
 
-function CameraModeReset({ activeMode }: { activeMode: VisualizerMode }) {
+function CameraModeReset({
+  activeMode,
+  preserveCamera,
+}: {
+  activeMode: VisualizerMode;
+  preserveCamera: boolean;
+}) {
   const { camera } = useThree();
 
   useEffect(() => {
-    if (activeMode === 'party' || activeMode === 'hogwarts') return;
+    if (preserveCamera) return;
     camera.position.set(0, 0, 6.2);
     camera.lookAt(0, 0, 0);
     const persp = camera as THREE.PerspectiveCamera;
@@ -92,7 +61,7 @@ function CameraModeReset({ activeMode }: { activeMode: VisualizerMode }) {
       persp.far = 100;
       persp.updateProjectionMatrix();
     }
-  }, [activeMode, camera]);
+  }, [activeMode, preserveCamera, camera]);
 
   return null;
 }
@@ -111,6 +80,7 @@ export const VisualEngine = memo(function VisualEngine({
   isActive = true,
 }: VisualEngineProps) {
   const visualizer = useCleflyricStore((s) => s.visualizer);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const palette = useCleflyricStore((s) => s.palette);
   const vibeEnergy = useCleflyricStore((s) => s.vibe.energy);
   const track = useCleflyricStore((s) => s.playback.track);
@@ -145,34 +115,31 @@ export const VisualEngine = memo(function VisualEngine({
   }, []);
 
   const activeMode = modeOverride ?? visualizer;
+  const installedTheme = useMemo(
+    () => installedThemes.find((t) => t.id === activeMode),
+    [installedThemes, activeMode]
+  );
+  const isUnknownMode = !isCoreTheme(activeMode) && !installedTheme;
+  const effectiveMode = isUnknownMode ? 'universe' : activeMode;
+
   const renderActive = isActive && isVisible;
   const ambientVideoId = useMemo(
-    () => (activeMode === 'ambient' ? extractYouTubeVideoId(trackUrl, trackArtUrl) : null),
-    [activeMode, trackUrl, trackArtUrl]
+    () => (effectiveMode === 'ambient' ? extractYouTubeVideoId(trackUrl, trackArtUrl) : null),
+    [effectiveMode, trackUrl, trackArtUrl]
   );
   const [ambientVideoReady, setAmbientVideoReady] = useState(false);
+
   const isCustomStageTheme =
-    activeMode === 'particle-dissolve' ||
-    activeMode === 'watercolor' ||
-    activeMode === 'scrapbook' ||
-    activeMode === 'kinetic-flow' ||
-    activeMode === 'glyph-motion' ||
-    activeMode === 'neon-cards' ||
-    activeMode === 'dj' ||
-    activeMode === 'constellation-wave' ||
-    activeMode === 'plasma-wave' ||
-    activeMode === 'doom' ||
-    activeMode === 'lyric-cover' ||
-    activeMode === 'desktop-editorial' ||
-    activeMode === 'studio-ui' ||
-    activeMode === 'code-ide' ||
-    activeMode === 'orbit-kinetic' ||
-    activeMode === 'periodic-table' ||
-    activeMode === 'nucleosynthesis';
+    effectiveMode === 'particle-dissolve' ||
+    effectiveMode === 'lyric-cinema' ||
+    installedTheme?.renderKind === 'stage';
+  const preserveCamera =
+    effectiveMode === 'party' || Boolean(installedTheme?.customCamera);
+
   const lowPerformance = performanceMode !== 'high';
 
   const dpr: [number, number] = useMemo(() => {
-    if (activeMode === 'universe' || activeMode === 'party') {
+    if (effectiveMode === 'universe' || effectiveMode === 'party') {
       if (performanceMode === 'low') return [0.65, 1];
       if (performanceMode === 'balanced') return [0.85, 1.25];
       return [1, 1.5];
@@ -180,12 +147,13 @@ export const VisualEngine = memo(function VisualEngine({
     if (performanceMode === 'low') return [0.65, 1];
     if (performanceMode === 'balanced') return [0.8, 1.1];
     return [1, 1.25];
-  }, [activeMode, performanceMode]);
+  }, [effectiveMode, performanceMode]);
 
   const glConfig = useMemo(
     () => ({
       antialias: performanceMode === 'high',
-      powerPreference: performanceMode === 'high' ? 'high-performance' as const : 'low-power' as const,
+      powerPreference:
+        performanceMode === 'high' ? ('high-performance' as const) : ('low-power' as const),
       alpha: true,
       stencil: false,
       depth: true,
@@ -210,22 +178,33 @@ export const VisualEngine = memo(function VisualEngine({
   );
 
   const backdropGradient = useMemo(() => {
-    if (activeMode === 'constellation-wave') return '#050507';
-    if (activeMode === 'glyph-motion') return '#000000';
-    if (activeMode === 'party') {
+    if (effectiveMode === 'constellation-wave') return '#050507';
+    if (effectiveMode === 'glyph-motion') return '#000000';
+    if (effectiveMode === 'lyric-cinema') {
+      return `radial-gradient(circle at 50% 45%, ${palette.primary}3d 0%, #1a0308 55%, #040103 100%)`;
+    }
+    if (effectiveMode === 'party') {
       return 'radial-gradient(circle at 20% 22%, rgba(236, 72, 153, 0.24) 0%, transparent 52%), radial-gradient(circle at 82% 72%, rgba(6, 182, 212, 0.22) 0%, transparent 54%), radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.16) 0%, #030306 78%)';
     }
-    if (activeMode === 'ambient') {
+    if (effectiveMode === 'ambient') {
       return 'radial-gradient(circle at 22% 18%, rgba(253, 186, 116, 0.18) 0%, transparent 52%), radial-gradient(circle at 80% 78%, rgba(167, 139, 250, 0.18) 0%, transparent 54%), radial-gradient(circle at 50% 50%, rgba(244, 114, 182, 0.1) 0%, #030306 78%)';
     }
-    if (activeMode === 'star') {
+    if (effectiveMode === 'star') {
       return `radial-gradient(circle at 24% 22%, ${palette.primary}38 0%, transparent 56%), radial-gradient(circle at 78% 76%, ${palette.accent}30 0%, transparent 58%), radial-gradient(circle at 50% 50%, ${palette.secondary}26 0%, #05020a 84%)`;
     }
-    if (activeMode === 'hogwarts') {
+    if (effectiveMode === 'hogwarts') {
       return `radial-gradient(circle at 50% 25%, ${hogwartsHouse.bgTop} 0%, ${hogwartsHouse.bgMid} 58%, ${hogwartsHouse.bgBottom} 100%)`;
     }
     return `radial-gradient(circle at 22% 18%, ${palette.primary}2c 0%, transparent 52%), radial-gradient(circle at 80% 78%, ${palette.accent}24 0%, transparent 54%), radial-gradient(circle at 50% 50%, ${palette.secondary}16 0%, #030306 78%)`;
-  }, [activeMode, hogwartsHouse.bgBottom, hogwartsHouse.bgMid, hogwartsHouse.bgTop, palette.accent, palette.primary, palette.secondary]);
+  }, [
+    effectiveMode,
+    hogwartsHouse.bgBottom,
+    hogwartsHouse.bgMid,
+    hogwartsHouse.bgTop,
+    palette.accent,
+    palette.primary,
+    palette.secondary,
+  ]);
 
   return (
     <div className={`absolute inset-0 h-full w-full overflow-hidden bg-void ${className}`}>
@@ -233,30 +212,20 @@ export const VisualEngine = memo(function VisualEngine({
         <div className="pointer-events-none absolute inset-0" style={{ background: backdropGradient }} />
       ) : isCustomStageTheme ? (
         <motion.div
-          key={activeMode}
+          key={effectiveMode}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={overlayTransition}
           className="absolute inset-0 will-change-[opacity]"
         >
           <Suspense fallback={<div className="pointer-events-none absolute inset-0" style={{ background: backdropGradient }} />}>
-            {activeMode === 'particle-dissolve' && <ParticleDissolveStage />}
-            {activeMode === 'watercolor' && <WatercolorSplashStage />}
-            {activeMode === 'scrapbook' && <ScrapbookStage />}
-            {activeMode === 'kinetic-flow' && <KineticFlowStage />}
-            {activeMode === 'glyph-motion' && <GlyphMotionStage />}
-            {activeMode === 'neon-cards' && <NeonCardsStage />}
-            {activeMode === 'dj' && <DJModeStage />}
-            {activeMode === 'constellation-wave' && <ConstellationWaveStage />}
-            {activeMode === 'plasma-wave' && <PlasmaWaveStage />}
-            {activeMode === 'doom' && <DoomStage />}
-            {activeMode === 'lyric-cover' && <LyricCoverStage />}
-            {activeMode === 'desktop-editorial' && <EditorialOSStage />}
-            {activeMode === 'studio-ui' && <StudioUIStage />}
-            {activeMode === 'code-ide' && <CodeIDEStage />}
-            {activeMode === 'orbit-kinetic' && <OrbitKineticStage />}
-            {activeMode === 'periodic-table' && <PeriodicTableStage />}
-            {activeMode === 'nucleosynthesis' && <NucleosynthesisStage />}
+            {effectiveMode === 'particle-dissolve' ? (
+              <ParticleDissolveStage />
+            ) : effectiveMode === 'lyric-cinema' ? (
+              <LyricCinemaStage />
+            ) : installedTheme ? (
+              <DynamicStageTheme key={installedTheme.id} themeRecord={installedTheme} />
+            ) : null}
           </Suspense>
         </motion.div>
       ) : (
@@ -274,7 +243,7 @@ export const VisualEngine = memo(function VisualEngine({
             />
           </AnimatePresence>
 
-          {activeMode === 'ambient' && renderActive && (
+          {effectiveMode === 'ambient' && renderActive && (
             <YouTubeVideoBackdrop
               videoId={ambientVideoId}
               isPlaying={isPlaying}
@@ -291,17 +260,17 @@ export const VisualEngine = memo(function VisualEngine({
             className="visual-engine-canvas absolute inset-0 block h-full w-full border-0 p-0 m-0"
           >
             <InvalidateOnActivation active={renderActive} />
-            <CameraModeReset activeMode={activeMode} />
+            <CameraModeReset activeMode={effectiveMode} preserveCamera={preserveCamera} />
             <Suspense fallback={null}>
-              {activeMode === 'ambient' && (
+              {effectiveMode === 'ambient' && (
                 <AmbientScene
                   {...sceneProps}
                   hasVideoBackdrop={Boolean(ambientVideoId && ambientVideoReady)}
                 />
               )}
-              {activeMode === 'party' && <PartyScene {...sceneProps} />}
-              {activeMode === 'lyrics' && <LyricsBackdropScene {...sceneProps} />}
-              {activeMode === 'star' && (
+              {effectiveMode === 'party' && <PartyScene {...sceneProps} />}
+              {effectiveMode === 'lyrics' && <LyricsBackdropScene {...sceneProps} />}
+              {effectiveMode === 'star' && (
                 <StarScene
                   {...sceneProps}
                   energy={vibeEnergy}
@@ -310,24 +279,36 @@ export const VisualEngine = memo(function VisualEngine({
                   starFormation={starFormationOverride}
                 />
               )}
-              {activeMode === 'universe' && <UniverseScene {...sceneProps} />}
-              {activeMode === 'hogwarts' && (
-                <HogwartsScene
-                  {...sceneProps}
-                  energy={vibeEnergy}
-                  trackId={trackId}
-                  particleDensity={particleDensity}
-                  house={hogwartsHouse}
+              {effectiveMode === 'universe' && <UniverseScene {...sceneProps} />}
+              {installedTheme && installedTheme.renderKind === 'r3f-scene' && (
+                <DynamicR3FSceneTheme
+                  themeRecord={installedTheme}
+                  sceneProps={
+                    effectiveMode === 'hogwarts'
+                      ? {
+                          ...sceneProps,
+                          energy: vibeEnergy,
+                          trackId,
+                          particleDensity,
+                          house: hogwartsHouse,
+                        }
+                      : {
+                          ...sceneProps,
+                          energy: vibeEnergy,
+                          trackId,
+                          particleDensity,
+                        }
+                  }
                 />
               )}
             </Suspense>
           </Canvas>
 
           {/* Subtle vignette & organic film grain */}
-          {activeMode !== 'star' && activeMode !== 'universe' && (
+          {effectiveMode !== 'star' && effectiveMode !== 'universe' && (
             <div className="pointer-events-none absolute inset-0 cinematic-vignette" />
           )}
-          {activeMode !== 'universe' && (
+          {effectiveMode !== 'universe' && (
             <div className="pointer-events-none absolute inset-0 film-grain" />
           )}
         </>

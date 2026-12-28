@@ -1,5 +1,5 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { LogOut, Shield, Sliders, Sparkles } from 'lucide-react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { FolderOpen, LogOut, Shield, Sliders, Sparkles, Store } from 'lucide-react';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
@@ -23,7 +23,10 @@ import {
   resolveEdgeColors,
   resolveEdgeLightParams,
 } from '@/utils/edgeLight';
-import { THEME_REGISTRY } from '@/utils/themeRegistry';
+import {
+  formatThemeBytes,
+  getInstalledThemeDefinitions,
+} from '@/utils/themeRegistry';
 
 const THEME_PALETTE_OPTIONS: Array<{ value: ThemePreset; label: string }> = [
   { value: 'auto', label: 'Auto (Genre & Mood)' },
@@ -42,10 +45,6 @@ const PERFORMANCE_OPTIONS = [
   { value: 'balanced', label: 'Balanced (Smooth • up to 1.25x DPR)' },
   { value: 'low', label: 'Low Power (Reduced Detail • up to 1.0x DPR)' },
 ];
-
-const VISUALIZER_OPTIONS: Array<{ value: VisualizerMode; label: string }> = THEME_REGISTRY.map(
-  (theme) => ({ value: theme.id, label: theme.label })
-);
 
 const REACTIVITY_OPTIONS = [
   { value: 'dynamic', label: 'Dynamic' },
@@ -89,13 +88,31 @@ export function SettingsPage() {
   const lyricOffsetMs = useCleflyricStore((s) => s.lyricOffsetMs);
   const setLyricOffsetMs = useCleflyricStore((s) => s.setLyricOffsetMs);
   const setRoute = useCleflyricStore((s) => s.setRoute);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
+  const themeCatalogSource = useCleflyricStore((s) => s.themeCatalogSource);
+  const refreshThemeCatalog = useCleflyricStore((s) => s.refreshThemeCatalog);
+
+  const installedDefs = useMemo(
+    () => getInstalledThemeDefinitions(installedThemes),
+    [installedThemes]
+  );
+  const visualizerOptions = useMemo(
+    () => installedDefs.map((theme) => ({ value: theme.id, label: theme.label })),
+    [installedDefs]
+  );
+  const downloadedBytes = useMemo(
+    () => installedThemes.reduce((sum, t) => sum + (t.installedSizeBytes || t.sizeBytes || 0), 0),
+    [installedThemes]
+  );
 
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const [clientIdDraft, setClientIdDraft] = useState(settings.spotifyClientId);
   const [lyricsUrlDraft, setLyricsUrlDraft] = useState(settings.lyricsProviderUrl);
+  const [themeCatalogUrlDraft, setThemeCatalogUrlDraft] = useState(settings.themeCatalogUrl ?? '');
   const debounceRef = useRef<Record<string, number>>({});
   const clientIdFocusedRef = useRef(false);
   const lyricsUrlFocusedRef = useRef(false);
+  const themeCatalogUrlFocusedRef = useRef(false);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const flowSpeedRef = useRef(settings.ambientLineFlowSpeed ?? 1.0);
 
@@ -155,6 +172,12 @@ export function SettingsPage() {
       setLyricsUrlDraft(settings.lyricsProviderUrl);
     }
   }, [settings.lyricsProviderUrl]);
+
+  useEffect(() => {
+    if (!themeCatalogUrlFocusedRef.current) {
+      setThemeCatalogUrlDraft(settings.themeCatalogUrl ?? '');
+    }
+  }, [settings.themeCatalogUrl]);
 
   useEffect(() => {
     const timers = debounceRef.current;
@@ -379,7 +402,7 @@ export function SettingsPage() {
                     void updateSettings({ defaultVisualizer: val as VisualizerMode })
                   }
                   highlightClassName="bg-violet-600"
-                  options={VISUALIZER_OPTIONS}
+                  options={visualizerOptions}
                 />
               </div>
             </div>
@@ -877,6 +900,86 @@ export function SettingsPage() {
               placeholder="https://your-licensed-lyrics-endpoint.example/get"
               className="w-full rounded-xl border border-white/12 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-violet-electric focus:outline-none transition-colors duration-200"
             />
+          </div>
+        </div>
+
+        {/* Theme Store & GitHub Releases Catalog */}
+        <div className="glass-surface rounded-3xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-white">
+              <Store className="h-4 w-4 text-violet-glow" />
+              <h3 className="font-display text-lg font-semibold">Theme Store &amp; Catalog</h3>
+            </div>
+            <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-white/75">
+              Source:{' '}
+              {themeCatalogSource === 'remote'
+                ? 'GitHub Releases'
+                : themeCatalogSource === 'local'
+                  ? 'Local Packs'
+                  : 'Not Configured'}
+            </span>
+          </div>
+
+          <p className="text-xs text-white/55 leading-relaxed">
+            {installedDefs.length} installed ({installedThemes.length} downloaded
+            {downloadedBytes > 0 ? ` • ${formatThemeBytes(downloadedBytes)}` : ''}). Point this
+            to your GitHub Releases <code className="font-mono text-white/80">catalog.json</code>{' '}
+            URL to download themes directly from GitHub at zero cost, or leave blank to use local{' '}
+            <code className="font-mono text-white/80">theme-packs/</code>.
+          </p>
+
+          <div>
+            <label
+              htmlFor="theme-catalog-url"
+              className="block text-xs text-white/60 mb-1.5"
+            >
+              GitHub Releases Catalog URL
+            </label>
+            <input
+              id="theme-catalog-url"
+              type="url"
+              value={themeCatalogUrlDraft}
+              onFocus={() => {
+                themeCatalogUrlFocusedRef.current = true;
+              }}
+              onChange={(e) => {
+                const next = e.target.value;
+                setThemeCatalogUrlDraft(next);
+                void updateSettings({ themeCatalogUrl: next }, { persist: false });
+                schedulePersist('themeCatalogUrl', { themeCatalogUrl: next });
+              }}
+              onBlur={() => {
+                themeCatalogUrlFocusedRef.current = false;
+                void updateSettings(
+                  { themeCatalogUrl: themeCatalogUrlDraft.trim() },
+                  { persist: true }
+                ).then(() => refreshThemeCatalog());
+              }}
+              placeholder="https://github.com/<owner>/<repo>/releases/download/themes-v1/catalog.json (blank = local packs)"
+              className="w-full rounded-xl border border-white/12 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-violet-electric focus:outline-none transition-colors duration-200"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <GlassButton
+              size="sm"
+              material="tinted"
+              className="bg-violet-600 text-white"
+              onClick={() => void refreshThemeCatalog()}
+            >
+              Reload Catalog
+            </GlassButton>
+            {api && (
+              <GlassButton
+                size="sm"
+                material="clear"
+                icon={<FolderOpen />}
+                iconPosition="start"
+                onClick={() => void api.themes.openThemesFolder()}
+              >
+                Open Themes Folder
+              </GlassButton>
+            )}
           </div>
         </div>
 

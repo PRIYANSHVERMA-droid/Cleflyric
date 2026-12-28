@@ -23,7 +23,7 @@ import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCle
 import { RecentlyPlayedItem } from '@/types/cleflyric';
 import { getLiveProgressMs, syncPlaybackClock } from '@/utils/playbackClock';
 import { pageTransition, pageVariants, sidebarSpring } from '@/utils/motion';
-import { THEME_BY_ID } from '@/utils/themeRegistry';
+import { findThemeDefinition } from '@/utils/themeRegistry';
 
 const ConnectSpotifyPage = lazy(() =>
   import('@/pages/ConnectSpotifyPage').then((m) => ({ default: m.ConnectSpotifyPage }))
@@ -66,6 +66,9 @@ function CleflyricShell() {
   const setShuffleOn = useCleflyricStore((s) => s.setShuffleOn);
   const setRepeatState = useCleflyricStore((s) => s.setRepeatState);
   const loadSettings = useCleflyricStore((s) => s.loadSettings);
+  const loadInstalledThemes = useCleflyricStore((s) => s.loadInstalledThemes);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
+  const setThemeDownloadProgress = useCleflyricStore((s) => s.setThemeDownloadProgress);
   const autoHideHudInFullscreen = useCleflyricStore((s) => s.settings.autoHideHudInFullscreen);
   const reducedMotion = useCleflyricStore((s) => s.settings.reducedMotion);
   const performanceMode = useCleflyricStore((s) => s.settings.performanceMode);
@@ -95,8 +98,15 @@ function CleflyricShell() {
   const refreshTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    void loadSettings();
-  }, [loadSettings]);
+    void loadInstalledThemes().then(() => loadSettings());
+  }, [loadInstalledThemes, loadSettings]);
+
+  useEffect(() => {
+    if (!api) return;
+    return api.themes.onProgress((progress) => {
+      setThemeDownloadProgress(progress);
+    });
+  }, [api, setThemeDownloadProgress]);
 
   useEffect(() => {
     return () => {
@@ -315,11 +325,13 @@ function CleflyricShell() {
     route === 'playlists' ||
     route === 'connect';
 
+  const activeThemeDef = findThemeDefinition(visualizer, installedThemes);
+
   const modeOverride =
     route === 'welcome'
       ? 'star'
       : route === 'lyrics'
-        ? THEME_BY_ID[visualizer]?.supportsLyricsOverlay
+        ? activeThemeDef?.supportsLyricsOverlay
           ? visualizer
           : 'lyrics'
         : undefined;
@@ -330,7 +342,7 @@ function CleflyricShell() {
       : null;
 
   const isInteractive3D =
-    route === 'now-playing' && (visualizer === 'universe' || visualizer === 'dj');
+    route === 'now-playing' && Boolean(activeThemeDef?.isInteractive);
   const isVisualStageActive =
     route === 'welcome' || route === 'now-playing' || route === 'lyrics' || route === 'visualizers';
 

@@ -11,6 +11,7 @@ import { StarLyricsStage } from '@/features/lyrics/StarLyricsStage';
 import { useLyricsQuery } from '@/hooks/useLyricsQuery';
 import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { StarFormationOverride } from '@/types/cleflyric';
+import { findThemeDefinition } from '@/utils/themeRegistry';
 
 const LYRICS_STYLE_OPTIONS = [
   { value: 'editorial', label: 'Editorial', icon: <MicVocal /> },
@@ -20,6 +21,7 @@ const LYRICS_STYLE_OPTIONS = [
 export function LyricsPage() {
   const track = useCleflyricStore((s) => s.playback.track);
   const visualizer = useCleflyricStore((s) => s.visualizer);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const setVisualizer = useCleflyricStore((s) => s.setVisualizer);
   const setRoute = useCleflyricStore((s) => s.setRoute);
   const lyricOffsetMs = useCleflyricStore((s) => s.lyricOffsetMs);
@@ -29,7 +31,9 @@ export function LyricsPage() {
   const hideHud = useCleflyricStore(selectShouldHideFullscreenHud);
   const { data: lyrics } = useLyricsQuery();
 
-  const usesStageViewport = visualizer === 'glyph-motion' || visualizer === 'constellation-wave';
+  const usesStageViewport = Boolean(
+    findThemeDefinition(visualizer, installedThemes)?.usesGlyphViewport
+  );
 
   const handleCopyLyrics = async () => {
     if (!lyrics || lyrics.lines.length === 0) return;

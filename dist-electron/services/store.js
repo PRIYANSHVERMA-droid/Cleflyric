@@ -36,6 +36,7 @@ exports.DEFAULT_SETTINGS = {
     ambientLineFlowSpeed: 1.0,
     ambientLineBeatSync: true,
     showStartupAnimation: true,
+    themeCatalogUrl: '',
 };
 let cachedSettings = null;
 let cachedTokens = undefined;
@@ -99,6 +100,9 @@ function saveSettings(partial) {
         showStartupAnimation: typeof partial.showStartupAnimation === 'boolean'
             ? partial.showStartupAnimation
             : current.showStartupAnimation,
+        themeCatalogUrl: typeof partial.themeCatalogUrl === 'string'
+            ? partial.themeCatalogUrl.trim()
+            : current.themeCatalogUrl,
     };
     cachedSettings = next;
     const file = node_path_1.default.join(getDataDir(), 'settings.json');

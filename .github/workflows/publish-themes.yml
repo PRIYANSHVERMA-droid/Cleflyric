@@ -1,0 +1,48 @@
+name: Publish Theme Packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub Release tag for the theme catalog
+        required: true
+        default: themes-v1
+        type: string
+  push:
+    tags:
+      - 'themes-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-themes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build downloadable theme packs
+        run: npm run build:themes
+
+      - name: Publish theme packs to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: CLEFLYRIC Theme Packs (${{ inputs.tag || github.ref_name }})
+          body: |
+            Downloadable theme packs for CLEFLYRIC.
+            Point CLEFLYRIC's Theme Catalog URL to:
+            https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag || github.ref_name }}/catalog.json
+          files: |
+            theme-packs/catalog.json
+            theme-packs/*.zip

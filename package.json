@@ -12,12 +12,14 @@
     "dev:electron": "concurrently -k \"tsc -p tsconfig.electron.json --watch\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
     "build:electron": "tsc -p tsconfig.electron.json",
     "build:vite": "vite build",
+    "build:themes": "node scripts/build-themes.mjs",
     "build": "npm run build:electron && npm run build:vite",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "lint": "eslint src electron --ext .ts,.tsx --max-warnings 0",
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win",
-    "dist:all": "npm run build && electron-builder --mac --win",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:all": "npm run build && electron-builder --mac --win --linux",
     "preview": "npm run build && electron ."
   },
   "dependencies": {

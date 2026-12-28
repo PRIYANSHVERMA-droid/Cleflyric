@@ -29,6 +29,13 @@ import {
   openYtMusicPlayer,
 } from '../services/ytmusic';
 import { loadSettings, saveSettings, StoredSettings } from '../services/store';
+import {
+  fetchThemeCatalog,
+  installTheme,
+  listInstalledThemes,
+  openThemesFolder,
+  uninstallTheme,
+} from '../services/themeManager';
 
 function assertTrustedSender(event: IpcMainInvokeEvent): void {
   const url = event.senderFrame?.url || '';
@@ -237,6 +244,43 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
   ipcMain.handle('dj:fetch-audio-bytes', async (event, url?: unknown) => {
     assertTrustedSender(event);
     return fetchAudioBytes(String(url || ''));
+  });
+
+  // Theme Packs (GitHub Releases / Local Catalog)
+  ipcMain.handle('themes:fetch-catalog', async (event) => {
+    assertTrustedSender(event);
+    return fetchThemeCatalog();
+  });
+
+  ipcMain.handle('themes:list-installed', async (event) => {
+    assertTrustedSender(event);
+    return listInstalledThemes();
+  });
+
+  ipcMain.handle('themes:install', async (event, themeId: unknown) => {
+    assertTrustedSender(event);
+    if (typeof themeId !== 'string' || !themeId.trim()) {
+      return { ok: false, error: 'Invalid theme ID.' };
+    }
+    return installTheme(themeId.trim(), (progress) => {
+      const win = getMainWindow();
+      if (win && !win.isDestroyed()) {
+        win.webContents.send('themes:download-progress', progress);
+      }
+    });
+  });
+
+  ipcMain.handle('themes:uninstall', async (event, themeId: unknown) => {
+    assertTrustedSender(event);
+    if (typeof themeId !== 'string' || !themeId.trim()) {
+      return { ok: false, error: 'Invalid theme ID.' };
+    }
+    return uninstallTheme(themeId.trim());
+  });
+
+  ipcMain.handle('themes:open-folder', async (event) => {
+    assertTrustedSender(event);
+    await openThemesFolder();
   });
 
   // System

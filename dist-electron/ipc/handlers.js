@@ -10,6 +10,7 @@ const spotify_1 = require("../services/spotify");
 const spotifyCompanion_1 = require("../services/spotifyCompanion");
 const ytmusic_1 = require("../services/ytmusic");
 const store_1 = require("../services/store");
+const themeManager_1 = require("../services/themeManager");
 function assertTrustedSender(event) {
     const url = event.senderFrame?.url || '';
     const isDevLocalhost = url.startsWith('http://localhost:5173');
@@ -187,6 +188,38 @@ function registerIpcHandlers(getMainWindow) {
     electron_1.ipcMain.handle('dj:fetch-audio-bytes', async (event, url) => {
         assertTrustedSender(event);
         return (0, djAudio_1.fetchAudioBytes)(String(url || ''));
+    });
+    // Theme Packs (GitHub Releases / Local Catalog)
+    electron_1.ipcMain.handle('themes:fetch-catalog', async (event) => {
+        assertTrustedSender(event);
+        return (0, themeManager_1.fetchThemeCatalog)();
+    });
+    electron_1.ipcMain.handle('themes:list-installed', async (event) => {
+        assertTrustedSender(event);
+        return (0, themeManager_1.listInstalledThemes)();
+    });
+    electron_1.ipcMain.handle('themes:install', async (event, themeId) => {
+        assertTrustedSender(event);
+        if (typeof themeId !== 'string' || !themeId.trim()) {
+            return { ok: false, error: 'Invalid theme ID.' };
+        }
+        return (0, themeManager_1.installTheme)(themeId.trim(), (progress) => {
+            const win = getMainWindow();
+            if (win && !win.isDestroyed()) {
+                win.webContents.send('themes:download-progress', progress);
+            }
+        });
+    });
+    electron_1.ipcMain.handle('themes:uninstall', async (event, themeId) => {
+        assertTrustedSender(event);
+        if (typeof themeId !== 'string' || !themeId.trim()) {
+            return { ok: false, error: 'Invalid theme ID.' };
+        }
+        return (0, themeManager_1.uninstallTheme)(themeId.trim());
+    });
+    electron_1.ipcMain.handle('themes:open-folder', async (event) => {
+        assertTrustedSender(event);
+        await (0, themeManager_1.openThemesFolder)();
     });
     // System
     electron_1.ipcMain.handle('system:fetch-image-data-url', async (event, url) => {

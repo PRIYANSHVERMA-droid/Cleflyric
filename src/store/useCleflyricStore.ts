@@ -9,9 +9,12 @@ import {
   ScreenRoute,
   CleflyricPlaylist,
   CleflyricSettings,
+  InstalledThemeRecord,
   SpotifyConnectionStatus,
   SpotifyPlaylistSummary,
   StarFormationOverride,
+  ThemeCatalogEntry,
+  ThemeDownloadProgress,
   TrackMetadata,
   VisualizerMode,
   VisualizerPreset,
@@ -19,8 +22,10 @@ import {
   YtMusicConnectionStatus,
 } from '@/types/cleflyric';
 import { applyPaletteCssVars, extractPaletteFromArtwork, PRESET_PALETTES } from '@/utils/artworkPalette';
+import { unloadThemeResources } from '@/utils/dynamicThemeLoader';
 import { getLiveProgressMs } from '@/utils/playbackClock';
 import { deriveSongVibe, SongVibeProfile } from '@/utils/songVibe';
+import { isCoreTheme } from '@/utils/themeRegistry';
 
 function detectInitialPlatform(): 'darwin' | 'win32' | 'linux' {
   if (typeof navigator === 'undefined') return 'win32';
@@ -105,32 +110,6 @@ const DEFAULT_TOP_BAR_THEMES: VisualizerMode[] = [
   'particle-dissolve',
 ];
 
-const ALL_VALID_THEMES = new Set<VisualizerMode>([
-  'ambient',
-  'party',
-  'lyrics',
-  'universe',
-  'star',
-  'particle-dissolve',
-  'watercolor',
-  'scrapbook',
-  'kinetic-flow',
-  'glyph-motion',
-  'neon-cards',
-  'dj',
-  'constellation-wave',
-  'plasma-wave',
-  'doom',
-  'lyric-cover',
-  'desktop-editorial',
-  'studio-ui',
-  'code-ide',
-  'orbit-kinetic',
-  'hogwarts',
-  'periodic-table',
-  'nucleosynthesis',
-]);
-
 function loadStoredTopBarThemes(): VisualizerMode[] {
   try {
     const raw = readStorageWithLegacyFallback(STORAGE_TOP_BAR_THEMES_KEY);
@@ -140,8 +119,9 @@ function loadStoredTopBarThemes(): VisualizerMode[] {
     const seen = new Set<VisualizerMode>();
     const valid: VisualizerMode[] = [];
     for (const rawMode of parsed) {
+      if (typeof rawMode !== 'string' || !rawMode.trim()) continue;
       const normalized = rawMode === 'crt-code' ? 'code-ide' : rawMode;
-      if (ALL_VALID_THEMES.has(normalized) && !seen.has(normalized)) {
+      if (!seen.has(normalized)) {
         seen.add(normalized);
         valid.push(normalized);
       }
@@ -260,6 +240,13 @@ interface CleflyricStoreState {
   colorLock: boolean;
   beatSync: boolean;
   topBarThemes: VisualizerMode[];
+  installedThemes: InstalledThemeRecord[];
+  installedThemesLoaded: boolean;
+  themeCatalog: ThemeCatalogEntry[];
+  themeCatalogStatus: 'idle' | 'loading' | 'ready' | 'error';
+  themeCatalogSource: 'remote' | 'local' | 'empty';
+  themeCatalogError: string | null;
+  themeDownloads: Record<string, ThemeDownloadProgress>;
   visualizerPresets: VisualizerPreset[];
   likedTrackIds: Record<string, boolean>;
   palette: ArtworkPalette;
@@ -290,6 +277,11 @@ interface CleflyricStoreState {
   toggleTopBarTheme: (mode: VisualizerMode) => void;
   moveTopBarTheme: (mode: VisualizerMode, direction: -1 | 1) => void;
   resetTopBarThemes: () => void;
+  loadInstalledThemes: () => Promise<void>;
+  refreshThemeCatalog: () => Promise<void>;
+  installTheme: (themeId: string) => Promise<{ ok: boolean; installed?: InstalledThemeRecord; error?: string }>;
+  uninstallTheme: (themeId: string) => Promise<{ ok: boolean; error?: string }>;
+  setThemeDownloadProgress: (progress: ThemeDownloadProgress) => void;
   saveVisualizerPreset: (name: string) => VisualizerPreset;
   applyVisualizerPreset: (id: string) => void;
   deleteVisualizerPreset: (id: string) => void;
@@ -348,6 +340,13 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
   colorLock: false,
   beatSync: true,
   topBarThemes: loadStoredTopBarThemes(),
+  installedThemes: [],
+  installedThemesLoaded: false,
+  themeCatalog: [],
+  themeCatalogStatus: 'idle',
+  themeCatalogSource: 'empty',
+  themeCatalogError: null,
+  themeDownloads: {},
   visualizerPresets: loadStoredPresets(),
   likedTrackIds: loadStoredLikes(),
   palette: INITIAL_PALETTE,
@@ -397,7 +396,18 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
       lastNonSettingsRoute: route !== 'settings' ? route : s.lastNonSettingsRoute,
     })),
 
-  setVisualizer: (visualizer) => set({ visualizer }),
+  setVisualizer: (visualizer) => {
+    const installed = get().installedThemes;
+    if (isCoreTheme(visualizer) || installed.some((t) => t.id === visualizer)) {
+      set({ visualizer });
+      return;
+    }
+    if (!get().installedThemesLoaded) {
+      set({ visualizer });
+      return;
+    }
+    set({ visualizer: 'universe' });
+  },
 
   setHudVisible: (hudVisible) => {
     if (get().hudVisible === hudVisible) return;
@@ -480,6 +490,167 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
     set({ topBarThemes: DEFAULT_TOP_BAR_THEMES });
   },
 
+  loadInstalledThemes: async () => {
+    const api = getElectronAPI();
+    if (!api) {
+      const reconciled = get().topBarThemes.filter((id) => isCoreTheme(id));
+      const nextTopBar = reconciled.length > 0 ? reconciled : ['universe'];
+      set({
+        installedThemes: [],
+        installedThemesLoaded: true,
+        topBarThemes: nextTopBar,
+      });
+      return;
+    }
+    try {
+      const installed = await api.themes.listInstalled();
+      const validIds = new Set(installed.map((t) => t.id));
+      const isValid = (id: string) => isCoreTheme(id) || validIds.has(id);
+      const curTopBar = get().topBarThemes.filter(isValid);
+      const nextTopBar = curTopBar.length > 0 ? curTopBar : DEFAULT_TOP_BAR_THEMES;
+      if (nextTopBar.length !== get().topBarThemes.length) {
+        saveStoredTopBarThemes(nextTopBar);
+      }
+      const curViz = get().visualizer;
+      const nextViz = isValid(curViz) ? curViz : 'universe';
+      const curDefault = get().settings.defaultVisualizer;
+      set({
+        installedThemes: installed,
+        installedThemesLoaded: true,
+        topBarThemes: nextTopBar,
+        visualizer: nextViz,
+      });
+      if (!isValid(curDefault)) {
+        void get().updateSettings({ defaultVisualizer: 'universe' });
+      }
+    } catch {
+      set({ installedThemesLoaded: true });
+    }
+  },
+
+  refreshThemeCatalog: async () => {
+    const api = getElectronAPI();
+    if (!api) {
+      set({
+        themeCatalog: [],
+        themeCatalogStatus: 'ready',
+        themeCatalogSource: 'empty',
+        themeCatalogError: 'Theme downloads are available in the CLEFLYRIC desktop app.',
+      });
+      return;
+    }
+    set({ themeCatalogStatus: 'loading', themeCatalogError: null });
+    const res = await api.themes.fetchCatalog();
+    if (res.ok) {
+      set({
+        themeCatalog: res.themes,
+        themeCatalogStatus: 'ready',
+        themeCatalogSource: res.source,
+        themeCatalogError: null,
+      });
+    } else {
+      set({
+        themeCatalog: res.themes,
+        themeCatalogStatus: 'error',
+        themeCatalogSource: res.source,
+        themeCatalogError: res.error || 'Failed to load theme catalog.',
+      });
+    }
+  },
+
+  setThemeDownloadProgress: (progress) => {
+    set((s) => ({
+      themeDownloads: {
+        ...s.themeDownloads,
+        [progress.themeId]: progress,
+      },
+    }));
+  },
+
+  installTheme: async (themeId) => {
+    const api = getElectronAPI();
+    if (!api) {
+      return { ok: false, error: 'Theme installation requires the desktop app.' };
+    }
+    set((s) => ({
+      themeDownloads: {
+        ...s.themeDownloads,
+        [themeId]: {
+          themeId,
+          status: 'downloading',
+          receivedBytes: 0,
+          totalBytes: s.themeCatalog.find((t) => t.id === themeId)?.sizeBytes ?? 0,
+          percent: 0,
+        },
+      },
+    }));
+    const res = await api.themes.install(themeId);
+    if (res.ok && res.installed) {
+      set((s) => {
+        const downloads = { ...s.themeDownloads };
+        delete downloads[themeId];
+        return {
+          installedThemes: [
+            ...s.installedThemes.filter((t) => t.id !== themeId),
+            res.installed!,
+          ],
+          themeDownloads: downloads,
+        };
+      });
+    } else if (!res.ok) {
+      set((s) => ({
+        themeDownloads: {
+          ...s.themeDownloads,
+          [themeId]: {
+            themeId,
+            status: 'error',
+            receivedBytes: 0,
+            totalBytes: 0,
+            percent: 0,
+            error: res.error || 'Installation failed.',
+          },
+        },
+      }));
+    }
+    return res;
+  },
+
+  uninstallTheme: async (themeId) => {
+    if (isCoreTheme(themeId)) {
+      return { ok: false, error: 'Built-in core themes cannot be uninstalled.' };
+    }
+    const api = getElectronAPI();
+    if (!api) {
+      return { ok: false, error: 'Theme uninstall requires the desktop app.' };
+    }
+    const res = await api.themes.uninstall(themeId);
+    if (!res.ok) return res;
+
+    unloadThemeResources(themeId);
+    const curTopBar = get().topBarThemes.filter((id) => id !== themeId);
+    const nextTopBar = curTopBar.length > 0 ? curTopBar : ['universe'];
+    saveStoredTopBarThemes(nextTopBar);
+
+    const nextVisualizer = get().visualizer === themeId ? 'universe' : get().visualizer;
+    const resetDefault = get().settings.defaultVisualizer === themeId;
+
+    set((s) => {
+      const downloads = { ...s.themeDownloads };
+      delete downloads[themeId];
+      return {
+        installedThemes: s.installedThemes.filter((t) => t.id !== themeId),
+        topBarThemes: nextTopBar,
+        visualizer: nextVisualizer,
+        themeDownloads: downloads,
+      };
+    });
+
+    if (resetDefault) {
+      void get().updateSettings({ defaultVisualizer: 'universe' });
+    }
+    return { ok: true };
+  },
+
   saveVisualizerPreset: (name) => {
     const s = get();
     const preset: VisualizerPreset = {
@@ -502,8 +673,11 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
   applyVisualizerPreset: (id) => {
     const preset = get().visualizerPresets.find((p) => p.id === id);
     if (!preset) return;
+    const isInstalled =
+      isCoreTheme(preset.mode) ||
+      get().installedThemes.some((t) => t.id === preset.mode);
     set({
-      visualizer: preset.mode,
+      visualizer: isInstalled ? preset.mode : 'universe',
       starFormationOverride: preset.starFormation,
       hogwartsHouseOverride: preset.hogwartsHouse ?? 'auto',
       particleDensity: preset.particleDensity,
@@ -733,7 +907,15 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
           : loadStoredStartupAnimation(),
     };
     saveStoredStartupAnimation(settings.showStartupAnimation);
-    set({ settings, visualizer: settings.defaultVisualizer });
+    const installed = get().installedThemes;
+    const validDefault =
+      !get().installedThemesLoaded ||
+      isCoreTheme(settings.defaultVisualizer) ||
+      installed.some((t) => t.id === settings.defaultVisualizer);
+    set({
+      settings,
+      visualizer: validDefault ? settings.defaultVisualizer : 'universe',
+    });
     const art = get().playback.track?.albumArtUrl || '';
     void get().refreshPaletteForArtwork(art);
   },

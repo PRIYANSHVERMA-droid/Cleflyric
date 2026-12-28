@@ -9,7 +9,20 @@ const node_path_1 = __importDefault(require("node:path"));
 const handlers_1 = require("./ipc/handlers");
 const fullscreen_1 = require("./services/fullscreen");
 const spotifyCompanion_1 = require("./services/spotifyCompanion");
+const themeManager_1 = require("./services/themeManager");
 const ytmusic_1 = require("./services/ytmusic");
+electron_1.protocol.registerSchemesAsPrivileged([
+    {
+        scheme: 'cleflyric-theme',
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            corsEnabled: true,
+            stream: true,
+        },
+    },
+]);
 function loadEnvFile() {
     const candidates = [
         node_path_1.default.join(process.cwd(), '.env'),
@@ -332,6 +345,7 @@ else {
                 callback({});
             });
         });
+        (0, themeManager_1.registerThemeProtocol)();
         (0, handlers_1.registerIpcHandlers)(() => mainWindow);
         buildAppMenu();
         createMainWindow();

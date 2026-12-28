@@ -38,7 +38,10 @@ import {
   useCleflyricStore,
 } from '@/store/useCleflyricStore';
 import { ScreenRoute, VisualizerMode } from '@/types/cleflyric';
-import { THEME_BY_ID, THEME_REGISTRY } from '@/utils/themeRegistry';
+import {
+  findThemeDefinition,
+  getInstalledThemeDefinitions,
+} from '@/utils/themeRegistry';
 import { modalVariants, overlayTransition } from '@/utils/motion';
 
 const MOBILE_NAV_ITEMS: Array<{ id: ScreenRoute; label: string; icon: typeof Home }> = [
@@ -68,6 +71,7 @@ export function TopModeBar() {
   const miniPlayer = useCleflyricStore((s) => s.miniPlayer);
   const setMiniPlayer = useCleflyricStore((s) => s.setMiniPlayer);
   const topBarThemes = useCleflyricStore((s) => s.topBarThemes);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const toggleTopBarTheme = useCleflyricStore((s) => s.toggleTopBarTheme);
   const moveTopBarTheme = useCleflyricStore((s) => s.moveTopBarTheme);
   const resetTopBarThemes = useCleflyricStore((s) => s.resetTopBarThemes);
@@ -118,20 +122,25 @@ export function TopModeBar() {
     };
   }, [customizeOpen, mobileMenuOpen]);
 
-  const isLightTheme =
-    visualizer === 'watercolor' ||
-    visualizer === 'scrapbook' ||
-    visualizer === 'desktop-editorial' ||
-    visualizer === 'studio-ui';
+  const installedDefs = useMemo(
+    () => getInstalledThemeDefinitions(installedThemes),
+    [installedThemes]
+  );
+
+  const isLightTheme = Boolean(
+    findThemeDefinition(visualizer, installedThemes)?.isLightTheme
+  );
 
   const modeOptions = useMemo(
     () =>
-      topBarThemes.map((id) => {
-        const def = THEME_BY_ID[id];
-        const Icon = def.icon;
-        return { value: id, label: def.shortLabel, icon: <Icon /> };
-      }),
-    [topBarThemes]
+      topBarThemes
+        .map((id) => installedDefs.find((d) => d.id === id))
+        .filter((def): def is NonNullable<typeof def> => Boolean(def))
+        .map((def) => {
+          const Icon = def.icon;
+          return { value: def.id, label: def.shortLabel, icon: <Icon /> };
+        }),
+    [topBarThemes, installedDefs]
   );
 
   const atLimit = topBarThemes.length >= MAX_TOP_BAR_THEMES;
@@ -415,7 +424,7 @@ export function TopModeBar() {
               </div>
             </div>
             <div className="space-y-1 max-h-72 overflow-y-auto pr-0.5">
-              {THEME_REGISTRY.map((t) => {
+              {installedDefs.map((t) => {
                 const enabled = topBarThemes.includes(t.id);
                 const idx = topBarThemes.indexOf(t.id);
                 const disabledAdd = !enabled && atLimit;
@@ -477,6 +486,19 @@ export function TopModeBar() {
                   </div>
                 );
               })}
+            </div>
+            <div className="mt-2 border-t border-white/[0.08] pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomizeOpen(false);
+                  setRoute('visualizers');
+                }}
+                className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-violet-glow hover:bg-white/[0.06] transition-colors"
+              >
+                <span>Get more themes</span>
+                <ArrowRight className="h-3 w-3" />
+              </button>
             </div>
           </motion.div>
         )}

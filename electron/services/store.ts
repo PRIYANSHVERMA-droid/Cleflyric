@@ -20,28 +20,7 @@ export interface StoredSettings {
     | 'midnight-violet'
     | 'deep-obsidian'
     | 'aurora-blue';
-  defaultVisualizer:
-    | 'ambient'
-    | 'party'
-    | 'lyrics'
-    | 'universe'
-    | 'star'
-    | 'particle-dissolve'
-    | 'watercolor'
-    | 'scrapbook'
-    | 'kinetic-flow'
-    | 'neon-cards'
-    | 'desktop-editorial'
-    | 'studio-ui'
-    | 'code-ide'
-    | 'orbit-kinetic'
-    | 'dj'
-    | 'plasma-wave'
-    | 'doom'
-    | 'lyric-cover'
-    | 'periodic-table'
-    | 'nucleosynthesis'
-    | 'hogwarts';
+  defaultVisualizer: string;
   animationIntensity: number;
   performanceMode: 'high' | 'balanced' | 'low';
   reducedMotion: boolean;
@@ -63,6 +42,7 @@ export interface StoredSettings {
   ambientLineFlowSpeed: number;
   ambientLineBeatSync: boolean;
   showStartupAnimation: boolean;
+  themeCatalogUrl: string;
 }
 
 export const DEFAULT_SETTINGS: StoredSettings = {
@@ -89,6 +69,7 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   ambientLineFlowSpeed: 1.0,
   ambientLineBeatSync: true,
   showStartupAnimation: true,
+  themeCatalogUrl: '',
 };
 
 let cachedSettings: StoredSettings | null = null;
@@ -176,6 +157,10 @@ export function saveSettings(partial: Partial<StoredSettings>): StoredSettings {
       typeof partial.showStartupAnimation === 'boolean'
         ? partial.showStartupAnimation
         : current.showStartupAnimation,
+    themeCatalogUrl:
+      typeof partial.themeCatalogUrl === 'string'
+        ? partial.themeCatalogUrl.trim()
+        : current.themeCatalogUrl,
   };
   cachedSettings = next;
   const file = path.join(getDataDir(), 'settings.json');

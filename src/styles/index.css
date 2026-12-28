@@ -327,6 +327,27 @@ body,
   animation: cleflyricEdgeSweep 1.05s cubic-bezier(0.35, 0, 0.25, 1) 0.72s 1 both;
 }
 
+/* Lyric Cinema utilities */
+@keyframes cinemaTypingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.cinema-typing-dot {
+  animation: cinemaTypingBounce 1.15s infinite ease-in-out;
+}
+
+.cinema-reflect-mask {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.08) 65%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.08) 65%, transparent 100%);
+}
+
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 5px;

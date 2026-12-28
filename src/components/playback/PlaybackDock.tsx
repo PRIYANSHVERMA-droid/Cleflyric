@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Heart,
@@ -11,16 +11,19 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Volume1,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import type { PlaybackAction } from '@/App';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { SmoothProgressBar } from '@/components/playback/SmoothProgressBar';
+import { VolumeGlassSlider } from '@/components/playback/VolumeGlassSlider';
 import { toggleAppFullscreen } from '@/hooks/useKeyboardShortcuts';
 import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { VisualizerMode } from '@/types/cleflyric';
-import { THEME_BY_ID } from '@/utils/themeRegistry';
+import { getInstalledThemeDefinitions } from '@/utils/themeRegistry';
 import { pageTransition } from '@/utils/motion';
 
 interface PlaybackDockProps {
@@ -34,34 +37,79 @@ export function PlaybackDock({ onControl }: PlaybackDockProps) {
   const setRoute = useCleflyricStore((s) => s.setRoute);
   const windowState = useCleflyricStore((s) => s.windowState);
   const topBarThemes = useCleflyricStore((s) => s.topBarThemes);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const shuffleOn = useCleflyricStore((s) => s.shuffleOn);
   const repeatState = useCleflyricStore((s) => s.repeatState);
   const likedTrackIds = useCleflyricStore((s) => s.likedTrackIds);
   const toggleLikeTrack = useCleflyricStore((s) => s.toggleLikeTrack);
+  const palettePrimary = useCleflyricStore((s) => s.palette.primary);
   const hideInFullscreen = useCleflyricStore(selectShouldHideFullscreenHud);
   const lastVolumeRef = useRef(80);
+  const volumeDraggingRef = useRef(false);
+  const [dockVolume, setDockVolume] = useState(playback.device?.volumePercent ?? 80);
 
-  const dockOptions = useMemo(
-    () =>
-      topBarThemes.map((id) => ({
-        value: id,
-        label: THEME_BY_ID[id].shortLabel,
-      })),
-    [topBarThemes]
-  );
+  const remoteVolume = playback.device?.volumePercent;
+  useEffect(() => {
+    if (typeof remoteVolume === 'number' && !volumeDraggingRef.current) {
+      setDockVolume(remoteVolume);
+      if (remoteVolume > 0) lastVolumeRef.current = remoteVolume;
+    }
+  }, [remoteVolume]);
+
+  useEffect(() => {
+    const endDrag = () => {
+      volumeDraggingRef.current = false;
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    return () => {
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+    };
+  }, []);
+
+  const dockOptions = useMemo(() => {
+    const installedDefs = getInstalledThemeDefinitions(installedThemes);
+    return topBarThemes
+      .map((id) => installedDefs.find((d) => d.id === id))
+      .filter((def): def is NonNullable<typeof def> => Boolean(def))
+      .map((def) => ({
+        value: def.id,
+        label: def.shortLabel,
+      }));
+  }, [topBarThemes, installedThemes]);
 
   const track = playback.track;
   const liked = track ? Boolean(likedTrackIds[track.id]) : false;
-  const volumePercent = playback.device?.volumePercent ?? 80;
-  const isMuted = volumePercent === 0;
+  const isMuted = dockVolume === 0;
+
+  const handleDockVolumeChange = useCallback(
+    (val: number) => {
+      setDockVolume(val);
+      if (val > 0) lastVolumeRef.current = val;
+      onControl('volume', val);
+    },
+    [onControl]
+  );
+
+  const handleDockVolumeDragStart = useCallback(() => {
+    volumeDraggingRef.current = true;
+  }, []);
+
+  const handleDockVolumeDragEnd = useCallback(() => {
+    volumeDraggingRef.current = false;
+  }, []);
 
   const handleToggleMute = () => {
     if (!track) return;
-    if (volumePercent > 0) {
-      lastVolumeRef.current = volumePercent;
+    if (dockVolume > 0) {
+      lastVolumeRef.current = dockVolume;
+      setDockVolume(0);
       onControl('volume', 0);
     } else {
-      onControl('volume', lastVolumeRef.current > 0 ? lastVolumeRef.current : 70);
+      const restored = lastVolumeRef.current > 0 ? lastVolumeRef.current : 70;
+      setDockVolume(restored);
+      onControl('volume', restored);
     }
   };
 
@@ -221,30 +269,38 @@ export function PlaybackDock({ onControl }: PlaybackDockProps) {
               />
             </div>
 
-            <button
-              type="button"
+            <GlassButton
+              size="sm"
+              material="tinted"
               disabled={!track}
               aria-label={isMuted ? 'Unmute' : 'Mute'}
-              title={isMuted ? 'Unmute' : `Mute (${volumePercent}%)`}
+              title={isMuted ? 'Unmute' : `Mute (${dockVolume}%)`}
               onClick={handleToggleMute}
-              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-neutral-900/90 text-white/75 hover:bg-white/12 hover:text-white transition-colors disabled:opacity-35"
+              className="hidden sm:inline-flex w-8 !px-0 bg-neutral-900/90 text-white/80 hover:text-white"
             >
-              {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            </button>
+              {isMuted ? <VolumeX /> : dockVolume < 50 ? <Volume1 /> : <Volume2 />}
+            </GlassButton>
 
-            <button
-              type="button"
+            <VolumeGlassSlider
+              value={dockVolume}
+              color={palettePrimary || '#8B5CF6'}
+              onChange={handleDockVolumeChange}
+              onDragStart={handleDockVolumeDragStart}
+              onDragEnd={handleDockVolumeDragEnd}
+              disabled={!track}
+              className="hidden lg:flex w-20"
+            />
+
+            <GlassButton
+              size="sm"
+              material="tinted"
               aria-label={windowState.isFullScreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
               title={windowState.isFullScreen ? 'Exit Fullscreen (F)' : 'Enter Fullscreen (F)'}
               onClick={() => void toggleAppFullscreen()}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-neutral-900/90 text-white hover:bg-white/12 transition-colors"
+              className="w-8 !px-0 bg-neutral-900/90 text-white"
             >
-              {windowState.isFullScreen ? (
-                <Minimize2 className="h-3.5 w-3.5" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" />
-              )}
-            </button>
+              {windowState.isFullScreen ? <Minimize2 /> : <Maximize2 />}
+            </GlassButton>
           </div>
         </div>
       </div>

@@ -15,6 +15,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassLens } from '@/components/liquid-glass/glass-lens';
 import { CleflyricLogo } from '@/components/ui/CleflyricLogo';
 import { useSidebarMetrics } from '@/hooks/useSidebarMetrics';
 import { getElectronAPI } from '@/services/electronBridge';
@@ -22,7 +23,6 @@ import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCle
 import { ScreenRoute } from '@/types/cleflyric';
 import {
   MOTION_EASE_OUT,
-  controlSpring,
   drawerTransition,
   sidebarSpring,
 } from '@/utils/motion';
@@ -172,12 +172,10 @@ export function Sidebar() {
                     </motion.span>
                   </div>
 
-                  <motion.button
-                    type="button"
+                  <motion.div
                     initial={false}
                     animate={{ y: sidebarCollapsed ? 40 : 0 }}
                     transition={widthTransition}
-                    onClick={toggleSidebarCollapsed}
                     onMouseEnter={(e) =>
                       showTooltip('Expand sidebar', e.currentTarget)
                     }
@@ -186,35 +184,44 @@ export function Sidebar() {
                       showTooltip('Expand sidebar', e.currentTarget)
                     }
                     onBlur={hideTooltip}
-                    aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                    title={sidebarCollapsed ? undefined : 'Collapse sidebar'}
-                    className="app-no-drag absolute top-0 right-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white transition-colors"
+                    className="app-no-drag absolute top-0 right-2 h-8 w-8"
                   >
-                    <motion.span
-                      initial={false}
-                      className="absolute inset-0 flex items-center justify-center"
-                      animate={{
-                        opacity: sidebarCollapsed ? 1 : 0,
-                        rotate: prefersReducedMotion ? 0 : sidebarCollapsed ? 0 : -90,
-                        scale: prefersReducedMotion ? 1 : sidebarCollapsed ? 1 : 0.85,
-                      }}
-                      transition={iconMorphTransition}
+                    <GlassButton
+                      size="sm"
+                      material="tinted"
+                      onClick={toggleSidebarCollapsed}
+                      aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                      title={sidebarCollapsed ? undefined : 'Collapse sidebar'}
+                      className="w-8 !px-0 rounded-xl bg-white/[0.08] border-white/12 text-white/75 hover:text-white"
                     >
-                      <PanelLeftOpen className="h-4 w-4" />
-                    </motion.span>
-                    <motion.span
-                      initial={false}
-                      className="absolute inset-0 flex items-center justify-center"
-                      animate={{
-                        opacity: sidebarCollapsed ? 0 : 1,
-                        rotate: prefersReducedMotion ? 0 : sidebarCollapsed ? 90 : 0,
-                        scale: prefersReducedMotion ? 1 : sidebarCollapsed ? 0.85 : 1,
-                      }}
-                      transition={iconMorphTransition}
-                    >
-                      <PanelLeftClose className="h-4 w-4" />
-                    </motion.span>
-                  </motion.button>
+                      <span className="relative flex h-4 w-4 items-center justify-center">
+                        <motion.span
+                          initial={false}
+                          className="absolute inset-0 flex items-center justify-center"
+                          animate={{
+                            opacity: sidebarCollapsed ? 1 : 0,
+                            rotate: prefersReducedMotion ? 0 : sidebarCollapsed ? 0 : -90,
+                            scale: prefersReducedMotion ? 1 : sidebarCollapsed ? 1 : 0.85,
+                          }}
+                          transition={iconMorphTransition}
+                        >
+                          <PanelLeftOpen />
+                        </motion.span>
+                        <motion.span
+                          initial={false}
+                          className="absolute inset-0 flex items-center justify-center"
+                          animate={{
+                            opacity: sidebarCollapsed ? 0 : 1,
+                            rotate: prefersReducedMotion ? 0 : sidebarCollapsed ? 90 : 0,
+                            scale: prefersReducedMotion ? 1 : sidebarCollapsed ? 0.85 : 1,
+                          }}
+                          transition={iconMorphTransition}
+                        >
+                          <PanelLeftClose />
+                        </motion.span>
+                      </span>
+                    </GlassButton>
+                  </motion.div>
 
                   <motion.div
                     initial={false}
@@ -249,7 +256,13 @@ export function Sidebar() {
               </div>
 
               {/* Navigation Links */}
-              <nav aria-label="Main navigation" className="space-y-1">
+              <nav
+                role="radiogroup"
+                aria-label="Main navigation"
+                data-glass-host=""
+                className="relative isolate flex flex-col gap-1.5"
+              >
+                <GlassLens value={PRIMARY_NAV.some((item) => item.id === route) ? route : null} />
                 {PRIMARY_NAV.map((item) => {
                   const Icon = item.icon;
                   const active = route === item.id;
@@ -258,8 +271,9 @@ export function Sidebar() {
                     <button
                       key={item.id}
                       type="button"
+                      role="radio"
+                      aria-checked={active}
                       onClick={() => setRoute(item.id)}
-                      aria-current={active ? 'page' : undefined}
                       aria-label={sidebarCollapsed ? item.label : undefined}
                       onMouseEnter={(e) => showTooltip(item.label, e.currentTarget)}
                       onMouseLeave={hideTooltip}
@@ -272,13 +286,9 @@ export function Sidebar() {
                       }`}
                     >
                       {active && (
-                        <motion.span
-                          layout="position"
-                          layoutId="sidebar-active-pill"
-                          transition={
-                            prefersReducedMotion ? { duration: 0.12 } : controlSpring
-                          }
-                          className="pointer-events-none absolute inset-0 rounded-xl bg-violet-600/25 border border-violet-400/35"
+                        <span
+                          data-glass-highlight=""
+                          className="pointer-events-none absolute inset-0 rounded-xl bg-violet-600/80 border border-violet-400/35 [[data-glass-moving]_&]:opacity-0"
                         />
                       )}
                       <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center">
@@ -307,7 +317,7 @@ export function Sidebar() {
                   initial={false}
                   aria-hidden={sidebarCollapsed}
                   animate={{
-                    height: sidebarCollapsed ? 0 : 24,
+                    height: sidebarCollapsed ? 0 : 32,
                     marginBottom: sidebarCollapsed ? 0 : 8,
                     opacity: sidebarCollapsed ? 0 : 1,
                     x: prefersReducedMotion ? 0 : sidebarCollapsed ? -6 : 0,
@@ -334,9 +344,9 @@ export function Sidebar() {
                     onClick={handleCreatePlaylist}
                     aria-label="Create New Playlist"
                     title="Create New Playlist"
-                    className="shrink-0 rounded-md p-1 text-white/50 hover:bg-white/10 hover:text-white transition-colors duration-150"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/[0.07] text-white/75 hover:bg-white/[0.12] hover:text-white transition-colors"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                   </button>
                 </motion.div>
 
@@ -463,10 +473,10 @@ export function Sidebar() {
                   onMouseLeave={hideTooltip}
                   onFocus={(e) => showTooltip(statusLabel, e.currentTarget)}
                   onBlur={hideTooltip}
-                  className={`absolute top-0 left-0 flex h-10 items-center overflow-hidden rounded-full border transition-colors duration-150 ${
+                  className={`absolute top-0 left-0 flex h-10 items-center overflow-hidden rounded-full border backdrop-blur-md transition-colors duration-150 ${
                     route === 'connect'
-                      ? 'border-violet-400/40 bg-violet-600/20'
-                      : 'border-white/10 bg-white/[0.05] hover:bg-white/[0.09]'
+                      ? 'border-violet-400/45 bg-violet-600/35 text-white'
+                      : 'border-white/12 bg-white/[0.07] text-white/90 hover:bg-white/[0.12] hover:text-white'
                   }`}
                 >
                   <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center">

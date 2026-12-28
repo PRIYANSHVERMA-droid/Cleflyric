@@ -1,20 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, BookmarkPlus, Check, Lock, Mic, Radio, RotateCcw, Sparkles, Trash2, Unlock } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookmarkPlus,
+  Check,
+  Download,
+  FolderOpen,
+  Lock,
+  Mic,
+  Radio,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Store,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
 import { GlassBadge } from '@/components/liquid-glass/glass-badge';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { getElectronAPI } from '@/services/electronBridge';
 import { MAX_TOP_BAR_THEMES, useCleflyricStore } from '@/store/useCleflyricStore';
 import { HogwartsHouseOverride, StarFormationOverride } from '@/types/cleflyric';
 import { audioEngine, type AudioSourceMode } from '@/utils/audioAnalyser';
 import { HOGWARTS_HOUSE_LIST } from '@/utils/hogwartsHouses';
-import { THEME_REGISTRY } from '@/utils/themeRegistry';
 import { pageTransition } from '@/utils/motion';
+import { resolveThemeAsset } from '@/utils/themeAssets';
+import {
+  compareSemver,
+  formatThemeBytes,
+  getInstalledThemeDefinitions,
+  isCoreTheme,
+  resolveThemeIcon,
+} from '@/utils/themeRegistry';
+
+type PageTab = 'installed' | 'store';
+type StoreFilter = 'all' | 'available' | 'installed' | 'audio' | 'low-gpu';
 
 export function VisualizersPage() {
+  const api = getElectronAPI();
   const visualizer = useCleflyricStore((s) => s.visualizer);
   const setVisualizer = useCleflyricStore((s) => s.setVisualizer);
   const setRoute = useCleflyricStore((s) => s.setRoute);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
+  const themeCatalog = useCleflyricStore((s) => s.themeCatalog);
+  const themeCatalogStatus = useCleflyricStore((s) => s.themeCatalogStatus);
+  const themeCatalogSource = useCleflyricStore((s) => s.themeCatalogSource);
+  const themeCatalogError = useCleflyricStore((s) => s.themeCatalogError);
+  const themeDownloads = useCleflyricStore((s) => s.themeDownloads);
+  const refreshThemeCatalog = useCleflyricStore((s) => s.refreshThemeCatalog);
+  const installTheme = useCleflyricStore((s) => s.installTheme);
+  const uninstallTheme = useCleflyricStore((s) => s.uninstallTheme);
   const starFormationOverride = useCleflyricStore((s) => s.starFormationOverride);
   const setStarFormationOverride = useCleflyricStore((s) => s.setStarFormationOverride);
   const hogwartsHouseOverride = useCleflyricStore((s) => s.hogwartsHouseOverride);
@@ -35,12 +74,67 @@ export function VisualizersPage() {
   const applyVisualizerPreset = useCleflyricStore((s) => s.applyVisualizerPreset);
   const deleteVisualizerPreset = useCleflyricStore((s) => s.deleteVisualizerPreset);
 
+  const [activeTab, setActiveTab] = useState<PageTab>('installed');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [storeFilter, setStoreFilter] = useState<StoreFilter>('all');
   const [presetName, setPresetName] = useState('');
   const [audioMode, setAudioMode] = useState<AudioSourceMode>(() => audioEngine.getMode());
 
   useEffect(() => {
     return audioEngine.subscribe(() => setAudioMode(audioEngine.getMode()));
   }, []);
+
+  useEffect(() => {
+    if (themeCatalogStatus === 'idle') {
+      void refreshThemeCatalog();
+    }
+  }, [themeCatalogStatus, refreshThemeCatalog]);
+
+  const installedDefs = useMemo(
+    () => getInstalledThemeDefinitions(installedThemes),
+    [installedThemes]
+  );
+
+  const installedById = useMemo(
+    () => new Map(installedThemes.map((t) => [t.id, t])),
+    [installedThemes]
+  );
+
+  const catalogById = useMemo(
+    () => new Map(themeCatalog.map((t) => [t.id, t])),
+    [themeCatalog]
+  );
+
+  const hogwartsInstalled = installedById.has('hogwarts');
+
+  const downloadableCatalog = useMemo(
+    () => themeCatalog.filter((entry) => !isCoreTheme(entry.id)),
+    [themeCatalog]
+  );
+
+  const availableCount = useMemo(
+    () => downloadableCatalog.filter((entry) => !installedById.has(entry.id)).length,
+    [downloadableCatalog, installedById]
+  );
+
+  const filteredCatalog = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return downloadableCatalog.filter((entry) => {
+      const isInstalled = installedById.has(entry.id);
+      if (storeFilter === 'available' && isInstalled) return false;
+      if (storeFilter === 'installed' && !isInstalled) return false;
+      if (storeFilter === 'audio' && !entry.supportsAudioReactivity) return false;
+      if (storeFilter === 'low-gpu' && entry.performanceCost !== 'low') return false;
+      if (!q) return true;
+      return (
+        entry.title.toLowerCase().includes(q) ||
+        entry.label.toLowerCase().includes(q) ||
+        entry.subtitle.toLowerCase().includes(q) ||
+        entry.description.toLowerCase().includes(q) ||
+        entry.tags.some((tag) => tag.toLowerCase().includes(q))
+      );
+    });
+  }, [downloadableCatalog, installedById, searchQuery, storeFilter]);
 
   const handleAudioSource = async (mode: AudioSourceMode) => {
     if (mode === 'reactive-synth') {
@@ -53,111 +147,548 @@ export function VisualizersPage() {
         ? await audioEngine.enableMicrophone()
         : await audioEngine.enableSystemAudio();
     if (ok) {
-      toast.success(mode === 'microphone' ? 'Live microphone spectrum active' : 'Live system audio spectrum active');
+      toast.success(
+        mode === 'microphone'
+          ? 'Live microphone spectrum active'
+          : 'Live system audio spectrum active'
+      );
     } else {
       toast.error('Audio permission declined or unavailable');
     }
   };
 
+  const handleInstallTheme = async (themeId: string, label: string, isUpdate = false) => {
+    const res = await installTheme(themeId);
+    if (res.ok) {
+      toast.success(isUpdate ? `Updated ${label}` : `Installed ${label}`, {
+        description: 'Ready to launch right now — no restart needed.',
+      });
+    } else {
+      toast.error(`Failed to ${isUpdate ? 'update' : 'download'} ${label}`, {
+        description: res.error,
+      });
+    }
+  };
+
+  const handleUninstallTheme = async (themeId: string, label: string) => {
+    const res = await uninstallTheme(themeId);
+    if (res.ok) {
+      toast.info(`Removed ${label}`);
+    } else {
+      toast.error(`Could not remove ${label}`, { description: res.error });
+    }
+  };
+
+  const sourceLabel =
+    themeCatalogSource === 'remote'
+      ? 'GitHub Releases'
+      : themeCatalogSource === 'local'
+        ? 'Local Packs'
+        : 'Not Configured';
+
   return (
     <section className="relative z-10 h-full w-full overflow-x-hidden overflow-y-auto px-4 sm:px-6 lg:px-10 xl:px-16 pt-5 pb-48">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-8">
-          <p className="text-xs font-medium uppercase tracking-[0.3em] text-violet-glow mb-2">
-            Visual Engine
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
-            Visual Experiences &amp; Themes
-          </h1>
-          <p className="mt-2 text-sm text-white/65 max-w-xl">
-            Each theme runs a dedicated shader or kinetic canvas calibrated to your track palette.
-            Pin any subset to your upper theme bar below.
-          </p>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-violet-glow mb-2">
+              Visual Engine
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+              Visual Experiences &amp; Themes
+            </h1>
+            <p className="mt-2 text-sm text-white/65 max-w-xl">
+              Core themes ship built-in. Download extra shader and kinetic packs anytime from
+              GitHub Releases with SHA-256 verification and instant live loading.
+            </p>
+          </div>
+
+          <GlassTabs
+            aria-label="Theme library view"
+            size="md"
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as PageTab)}
+            highlightClassName="bg-violet-600"
+            options={[
+              {
+                value: 'installed',
+                label: `Installed (${installedDefs.length})`,
+                icon: <Sparkles />,
+              },
+              {
+                value: 'store',
+                label: availableCount > 0 ? `Theme Store (${availableCount})` : 'Theme Store',
+                icon: <Store />,
+              },
+            ]}
+          />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {THEME_REGISTRY.map((exp, idx) => {
-            const Icon = exp.icon;
-            const active = visualizer === exp.id;
-            return (
-              <motion.button
-                key={exp.id}
-                type="button"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.99 }}
-                transition={{ ...pageTransition, delay: idx * 0.02 }}
-                onClick={() => {
-                  setVisualizer(exp.id);
-                  setRoute(exp.id === 'lyrics' ? 'lyrics' : 'now-playing');
-                }}
-                className={`group relative overflow-hidden rounded-3xl p-7 text-left glass-surface transition-[border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
-                  active
-                    ? 'border-violet-400/60 ring-1 ring-violet-400/40'
-                    : 'hover:border-white/22'
-                }`}
-              >
-                <div
-                  className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${exp.tintClass} opacity-75 group-hover:opacity-100 transition-opacity duration-200`}
-                />
+        {activeTab === 'installed' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {installedDefs.map((exp, idx) => {
+              const Icon = exp.icon;
+              const active = visualizer === exp.id;
+              const installedRec = installedById.get(exp.id);
+              const catalogRec = catalogById.get(exp.id);
+              const hasUpdate = Boolean(
+                installedRec &&
+                  catalogRec &&
+                  compareSemver(catalogRec.version, installedRec.version) > 0
+              );
+              const download = themeDownloads[exp.id];
+              const isBusy =
+                download &&
+                (download.status === 'downloading' ||
+                  download.status === 'verifying' ||
+                  download.status === 'extracting');
 
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between mb-5">
-                    {exp.id === 'hogwarts' ? (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/35 border border-amber-400/25 p-1.5">
-                        <img
-                          src="./hogwarts/hogwarts-crest.png"
-                          alt="Hogwarts Crest"
-                          className="h-full w-full object-contain drop-shadow-[0_2px_10px_rgba(252,211,77,0.4)]"
-                        />
+              return (
+                <motion.div
+                  key={exp.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...pageTransition, delay: Math.min(idx * 0.02, 0.2) }}
+                  className={`group relative overflow-hidden rounded-3xl p-7 text-left glass-surface transition-[border-color] duration-200 ${
+                    active
+                      ? 'border-violet-400/60 ring-1 ring-violet-400/40'
+                      : 'hover:border-white/22'
+                  }`}
+                >
+                  <div
+                    className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${exp.tintClass} opacity-75 group-hover:opacity-100 transition-opacity duration-200`}
+                  />
+
+                  <div className="relative z-10 flex h-full flex-col">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVisualizer(exp.id);
+                        setRoute(exp.id === 'lyrics' ? 'lyrics' : 'now-playing');
+                      }}
+                      className="flex-1 text-left focus-visible:outline-none"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-5">
+                        {exp.id === 'hogwarts' ? (
+                          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/35 border border-amber-400/25 p-1.5">
+                            <img
+                              src={resolveThemeAsset('hogwarts', 'hogwarts/hogwarts-crest.png')}
+                              alt="Hogwarts Crest"
+                              className="h-full w-full object-contain drop-shadow-[0_2px_10px_rgba(252,211,77,0.4)]"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.07] border border-white/12">
+                            <Icon className="h-5 w-5 text-white" />
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {active && <GlassBadge>Live</GlassBadge>}
+                          <span className="rounded-full border border-white/12 bg-black/30 px-2.5 py-0.5 text-[10px] font-medium text-white/75">
+                            {exp.isBuiltIn ? 'Built-in' : 'Downloaded'}
+                          </span>
+                        </div>
                       </div>
-                    ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.07] border border-white/12">
-                        <Icon className="h-5 w-5 text-white" />
+
+                      <h2 className="font-display text-2xl font-bold tracking-wide text-white mb-1">
+                        {exp.title}
+                      </h2>
+                      <p className="text-xs font-medium text-violet-glow mb-3">{exp.subtitle}</p>
+                      <p className="text-sm text-white/70 leading-relaxed mb-5">
+                        {exp.description}
+                      </p>
+
+                      <div className="flex flex-wrap gap-2">
+                        {exp.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-0.5 text-[11px] text-white/75"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="mt-4 flex flex-wrap gap-1.5 text-[10px] font-medium text-white/65">
+                        {exp.supportsLyricsOverlay && (
+                          <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
+                            Lyrics
+                          </span>
+                        )}
+                        {exp.supportsAudioReactivity && (
+                          <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
+                            Audio reactive
+                          </span>
+                        )}
+                        <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
+                          {exp.performanceCost} GPU
+                        </span>
+                        {!exp.isBuiltIn && installedRec && (
+                          <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5 font-mono">
+                            v{installedRec.version} &bull; {formatThemeBytes(installedRec.installedSizeBytes)}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+
+                    {!exp.isBuiltIn && (
+                      <div className="mt-5 flex items-center justify-end gap-2 border-t border-white/[0.08] pt-4">
+                        {hasUpdate && (
+                          <GlassButton
+                            size="sm"
+                            material="tinted"
+                            disabled={Boolean(isBusy)}
+                            className="bg-violet-600 text-white"
+                            icon={<Download />}
+                            iconPosition="start"
+                            onClick={() => void handleInstallTheme(exp.id, exp.label, true)}
+                          >
+                            {isBusy ? 'Updating…' : `Update v${catalogRec?.version}`}
+                          </GlassButton>
+                        )}
+                        <GlassButton
+                          size="sm"
+                          material="clear"
+                          disabled={Boolean(isBusy)}
+                          icon={<Trash2 />}
+                          iconPosition="start"
+                          onClick={() => void handleUninstallTheme(exp.id, exp.label)}
+                        >
+                          Uninstall
+                        </GlassButton>
                       </div>
                     )}
-                    {active && <GlassBadge>Live</GlassBadge>}
                   </div>
+                </motion.div>
+              );
+            })}
 
-                  <h2 className="font-display text-2xl font-bold tracking-wide text-white mb-1">
-                    {exp.title}
-                  </h2>
-                  <p className="text-xs font-medium text-violet-glow mb-3">{exp.subtitle}</p>
-                  <p className="text-sm text-white/70 leading-relaxed mb-5">{exp.description}</p>
-
-                  <div className="flex flex-wrap gap-2">
-                    {exp.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-0.5 text-[11px] text-white/75"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-1.5 text-[10px] font-medium text-white/65">
-                    {exp.supportsLyricsOverlay && (
-                      <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">Lyrics</span>
-                    )}
-                    {exp.supportsAudioReactivity && (
-                      <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">Audio reactive</span>
-                    )}
-                    <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
-                      {exp.performanceCost} GPU
-                    </span>
-                  </div>
+            {/* Prompt card to jump to Theme Store */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('store')}
+              className="group flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-white/18 bg-white/[0.025] p-7 text-center transition-colors hover:border-violet-400/55 hover:bg-violet-600/[0.08]"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-400/35 bg-violet-600/18 text-violet-glow group-hover:scale-105 transition-transform">
+                <Store className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-bold text-white">
+                  Explore Theme Store
+                </h3>
+                <p className="mt-1 text-xs text-white/60 max-w-xs">
+                  {availableCount > 0
+                    ? `${availableCount} more theme pack${availableCount === 1 ? '' : 's'} ready to download.`
+                    : 'Browse downloadable shader and kinetic lyric themes.'}
+                </p>
+              </div>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* Store Toolbar */}
+            <div className="glass-surface rounded-3xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search themes, shaders, or tags..."
+                    aria-label="Search theme store"
+                    className="w-full rounded-xl border border-white/12 bg-black/35 py-2 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:border-violet-400/60 focus:outline-none"
+                  />
                 </div>
-              </motion.button>
-            );
-          })}
-        </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-white/75">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        themeCatalogSource === 'remote'
+                          ? 'bg-emerald-400'
+                          : themeCatalogSource === 'local'
+                            ? 'bg-sky-400'
+                            : 'bg-amber-400'
+                      }`}
+                    />
+                    {sourceLabel}
+                  </span>
+                  <GlassButton
+                    size="sm"
+                    material="clear"
+                    icon={<RefreshCw className={themeCatalogStatus === 'loading' ? 'animate-spin' : ''} />}
+                    iconPosition="start"
+                    disabled={themeCatalogStatus === 'loading'}
+                    onClick={() => void refreshThemeCatalog()}
+                  >
+                    Refresh
+                  </GlassButton>
+                  {api && (
+                    <GlassButton
+                      size="sm"
+                      material="clear"
+                      icon={<FolderOpen />}
+                      iconPosition="start"
+                      onClick={() => void api.themes.openThemesFolder()}
+                    >
+                      Open Folder
+                    </GlassButton>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'all', label: `All (${downloadableCatalog.length})` },
+                    { id: 'available', label: `Available (${availableCount})` },
+                    {
+                      id: 'installed',
+                      label: `Installed (${downloadableCatalog.length - availableCount})`,
+                    },
+                    { id: 'audio', label: 'Audio Reactive' },
+                    { id: 'low-gpu', label: 'Low GPU' },
+                  ] as const
+                ).map((chip) => {
+                  const active = storeFilter === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setStoreFilter(chip.id)}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-violet-400/60 bg-violet-600/30 text-white'
+                          : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Catalog State / Empty / Error */}
+            {themeCatalogStatus === 'error' && (
+              <div className="rounded-3xl border border-rose-400/30 bg-rose-500/10 p-6 text-center">
+                <p className="text-sm font-semibold text-rose-200">
+                  Could not load theme catalog
+                </p>
+                <p className="mt-1 text-xs text-rose-100/75">{themeCatalogError}</p>
+              </div>
+            )}
+
+            {themeCatalogStatus === 'loading' && downloadableCatalog.length === 0 ? (
+              <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-12 text-center text-sm text-white/60">
+                Loading theme catalog…
+              </div>
+            ) : filteredCatalog.length === 0 ? (
+              <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-10 text-center">
+                <p className="font-display text-lg font-semibold text-white">
+                  {downloadableCatalog.length === 0
+                    ? 'No theme catalog loaded'
+                    : 'No themes match your filter'}
+                </p>
+                <p className="mt-2 text-xs text-white/60 max-w-md mx-auto leading-relaxed">
+                  {downloadableCatalog.length === 0
+                    ? 'Run npm run build:themes locally to test theme packs right away, or set your GitHub Releases catalog.json URL in Settings.'
+                    : 'Try clearing your search query or switching to the All filter.'}
+                </p>
+                {downloadableCatalog.length === 0 && (
+                  <div className="mt-4">
+                    <GlassButton
+                      size="sm"
+                      material="tinted"
+                      className="bg-violet-600 text-white"
+                      onClick={() => setRoute('settings')}
+                    >
+                      Configure in Settings
+                    </GlassButton>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {filteredCatalog.map((entry, idx) => {
+                  const Icon = resolveThemeIcon(entry.iconName);
+                  const installedRec = installedById.get(entry.id);
+                  const isInstalled = Boolean(installedRec);
+                  const hasUpdate = Boolean(
+                    installedRec && compareSemver(entry.version, installedRec.version) > 0
+                  );
+                  const download = themeDownloads[entry.id];
+                  const isBusy =
+                    download &&
+                    (download.status === 'downloading' ||
+                      download.status === 'verifying' ||
+                      download.status === 'extracting');
+                  const statusText =
+                    download?.status === 'downloading'
+                      ? `Downloading ${download.percent}%`
+                      : download?.status === 'verifying'
+                        ? 'Verifying SHA-256…'
+                        : download?.status === 'extracting'
+                          ? 'Extracting…'
+                          : download?.status === 'error'
+                            ? download.error || 'Download failed'
+                            : null;
+
+                  return (
+                    <motion.div
+                      key={entry.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ ...pageTransition, delay: Math.min(idx * 0.02, 0.2) }}
+                      className="group relative overflow-hidden rounded-3xl p-6 glass-surface flex flex-col justify-between"
+                    >
+                      <div
+                        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${entry.tintClass} opacity-65 group-hover:opacity-95 transition-opacity duration-200`}
+                      />
+
+                      <div className="relative z-10">
+                        <div className="flex items-start justify-between gap-3 mb-4">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.07] border border-white/12 shrink-0">
+                            <Icon className="h-5 w-5 text-white" />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <span className="rounded-full border border-white/12 bg-black/30 px-2.5 py-0.5 font-mono text-[10px] text-white/75">
+                              {formatThemeBytes(entry.sizeBytes)}
+                            </span>
+                            {isInstalled && <GlassBadge>{hasUpdate ? 'Update' : 'Installed'}</GlassBadge>}
+                          </div>
+                        </div>
+
+                        <h2 className="font-display text-xl font-bold tracking-wide text-white">
+                          {entry.title}
+                        </h2>
+                        <p className="mt-0.5 text-xs font-medium text-violet-glow">
+                          {entry.subtitle}
+                        </p>
+                        <p className="mt-2.5 text-sm text-white/70 leading-relaxed">
+                          {entry.description}
+                        </p>
+
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {entry.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-0.5 text-[11px] text-white/75"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-medium text-white/65">
+                          {entry.supportsLyricsOverlay && (
+                            <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
+                              Lyrics
+                            </span>
+                          )}
+                          {entry.supportsAudioReactivity && (
+                            <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
+                              Audio reactive
+                            </span>
+                          )}
+                          <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
+                            {entry.performanceCost} GPU
+                          </span>
+                          <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5 font-mono">
+                            v{entry.version}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="relative z-10 mt-5 border-t border-white/[0.08] pt-4 space-y-2.5">
+                        {isBusy && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] text-white/75">
+                              <span>{statusText}</span>
+                              <span className="font-mono">{download.percent}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-[width] duration-200"
+                                style={{ width: `${Math.max(5, download.percent)}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {download?.status === 'error' && statusText && (
+                          <p className="text-[11px] text-rose-300">{statusText}</p>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {isInstalled ? (
+                            <>
+                              {hasUpdate && (
+                                <GlassButton
+                                  size="sm"
+                                  material="tinted"
+                                  disabled={Boolean(isBusy)}
+                                  className="bg-violet-600 text-white"
+                                  icon={<Download />}
+                                  iconPosition="start"
+                                  onClick={() =>
+                                    void handleInstallTheme(entry.id, entry.label, true)
+                                  }
+                                >
+                                  Update
+                                </GlassButton>
+                              )}
+                              <GlassButton
+                                size="sm"
+                                material="clear"
+                                disabled={Boolean(isBusy)}
+                                icon={<Trash2 />}
+                                iconPosition="start"
+                                onClick={() => void handleUninstallTheme(entry.id, entry.label)}
+                              >
+                                Uninstall
+                              </GlassButton>
+                              <GlassButton
+                                size="sm"
+                                material="tinted"
+                                className="bg-violet-600 text-white"
+                                onClick={() => {
+                                  setVisualizer(entry.id);
+                                  setRoute('now-playing');
+                                }}
+                              >
+                                Use Theme
+                              </GlassButton>
+                            </>
+                          ) : (
+                            <GlassButton
+                              size="sm"
+                              material="tinted"
+                              disabled={Boolean(isBusy)}
+                              className="bg-violet-600 text-white"
+                              icon={<Download />}
+                              iconPosition="start"
+                              onClick={() => void handleInstallTheme(entry.id, entry.label, false)}
+                            >
+                              {isBusy ? 'Installing…' : `Download (${formatThemeBytes(entry.sizeBytes)})`}
+                            </GlassButton>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Scene Customization & Presets */}
         <div className="mt-8 glass-surface rounded-3xl p-6 sm:p-7 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-bold text-white">Scene Customization &amp; Audio Engine</h2>
+              <h2 className="font-display text-lg font-bold text-white">
+                Scene Customization &amp; Audio Engine
+              </h2>
               <p className="text-xs text-white/60">
                 Tune star formation, particle density, live audio spectrum input, and saved presets.
               </p>
@@ -249,72 +780,76 @@ export function VisualizersPage() {
               Star Constellation Formation
             </p>
             <div className="flex flex-wrap gap-2">
-              {(['auto', 'cascade', 'orbit', 'ascent', 'spiral'] as StarFormationOverride[]).map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  onClick={() => setStarFormationOverride(fmt)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors ${
-                    starFormationOverride === fmt
-                      ? 'border-violet-400/60 bg-violet-600/30 text-white'
-                      : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08]'
-                  }`}
-                >
-                  {fmt === 'auto' ? 'Auto by Song' : fmt}
-                </button>
-              ))}
+              {(['auto', 'cascade', 'orbit', 'ascent', 'spiral'] as StarFormationOverride[]).map(
+                (fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setStarFormationOverride(fmt)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                      starFormationOverride === fmt
+                        ? 'border-violet-400/60 bg-violet-600/30 text-white'
+                        : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    {fmt === 'auto' ? 'Auto by Song' : fmt}
+                  </button>
+                )
+              )}
             </div>
           </div>
 
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
-              Hogwarts House Sorting
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setHogwartsHouseOverride('auto')}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  hogwartsHouseOverride === 'auto'
-                    ? 'border-amber-400/60 bg-amber-500/25 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08]'
-                }`}
-              >
-                Auto by Song
-              </button>
-              {HOGWARTS_HOUSE_LIST.map((h) => {
-                const selected = hogwartsHouseOverride === h.id;
-                return (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => setHogwartsHouseOverride(h.id as HogwartsHouseOverride)}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
-                    style={
-                      selected
-                        ? {
-                            borderColor: h.accent,
-                            backgroundColor: h.pillBg,
-                            color: h.spellCore,
-                          }
-                        : {
-                            borderColor: 'rgba(255, 255, 255, 0.1)',
-                            backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                            color: 'rgba(255, 255, 255, 0.72)',
-                          }
-                    }
-                  >
-                    <img
-                      src={`./hogwarts/${h.id}.png`}
-                      alt={h.name}
-                      className="h-4 w-4 object-contain"
-                    />
-                    {h.name}
-                  </button>
-                );
-              })}
+          {hogwartsInstalled && (
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
+                Hogwarts House Sorting
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHogwartsHouseOverride('auto')}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    hogwartsHouseOverride === 'auto'
+                      ? 'border-amber-400/60 bg-amber-500/25 text-white'
+                      : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08]'
+                  }`}
+                >
+                  Auto by Song
+                </button>
+                {HOGWARTS_HOUSE_LIST.map((h) => {
+                  const selected = hogwartsHouseOverride === h.id;
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => setHogwartsHouseOverride(h.id as HogwartsHouseOverride)}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                      style={
+                        selected
+                          ? {
+                              borderColor: h.accent,
+                              backgroundColor: h.pillBg,
+                              color: h.spellCore,
+                            }
+                          : {
+                              borderColor: 'rgba(255, 255, 255, 0.1)',
+                              backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                              color: 'rgba(255, 255, 255, 0.72)',
+                            }
+                      }
+                    >
+                      <img
+                        src={resolveThemeAsset('hogwarts', `hogwarts/${h.id}.png`)}
+                        alt={h.name}
+                        className="h-4 w-4 object-contain"
+                      />
+                      {h.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Customize Upper Theme Bar */}
           <div className="border-t border-white/[0.08] pt-4">
@@ -324,7 +859,8 @@ export function VisualizersPage() {
                   Upper Theme Bar ({topBarThemes.length}/{MAX_TOP_BAR_THEMES} active)
                 </p>
                 <p className="text-[11px] text-white/45">
-                  Choose and reorder up to {MAX_TOP_BAR_THEMES} themes to appear in the top bar on Now Playing.
+                  Choose and reorder up to {MAX_TOP_BAR_THEMES} installed themes to appear in the
+                  top bar on Now Playing.
                 </p>
               </div>
               <button
@@ -337,7 +873,7 @@ export function VisualizersPage() {
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {THEME_REGISTRY.map((t) => {
+              {installedDefs.map((t) => {
                 const enabled = topBarThemes.includes(t.id);
                 const idx = topBarThemes.indexOf(t.id);
                 const disabledAdd = !enabled && atTopBarLimit;
@@ -449,8 +985,17 @@ export function VisualizersPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        const isInstalled =
+                          isCoreTheme(p.mode) || installedById.has(p.mode);
                         applyVisualizerPreset(p.id);
-                        toast.info(`Applied "${p.name}"`);
+                        if (isInstalled) {
+                          toast.info(`Applied "${p.name}"`);
+                        } else {
+                          toast.info(`"${p.name}" uses an uninstalled theme`, {
+                            description: 'Download it from the Theme Store tab to restore it.',
+                          });
+                          setActiveTab('store');
+                        }
                       }}
                       className="hover:text-violet-glow transition-colors"
                     >

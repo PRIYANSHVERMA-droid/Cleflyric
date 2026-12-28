@@ -51,6 +51,18 @@ const api = {
         resolveTrackAudio: (title, artist) => electron_1.ipcRenderer.invoke('dj:resolve-track-audio', title, artist),
         fetchAudioBytes: (url) => electron_1.ipcRenderer.invoke('dj:fetch-audio-bytes', url),
     },
+    themes: {
+        fetchCatalog: () => electron_1.ipcRenderer.invoke('themes:fetch-catalog'),
+        listInstalled: () => electron_1.ipcRenderer.invoke('themes:list-installed'),
+        install: (themeId) => electron_1.ipcRenderer.invoke('themes:install', themeId),
+        uninstall: (themeId) => electron_1.ipcRenderer.invoke('themes:uninstall', themeId),
+        openThemesFolder: () => electron_1.ipcRenderer.invoke('themes:open-folder'),
+        onProgress: (callback) => {
+            const listener = (_event, progress) => callback(progress);
+            electron_1.ipcRenderer.on('themes:download-progress', listener);
+            return () => electron_1.ipcRenderer.removeListener('themes:download-progress', listener);
+        },
+    },
     system: {
         fetchImageDataUrl: (url) => electron_1.ipcRenderer.invoke('system:fetch-image-data-url', url),
         openExternal: (url) => electron_1.ipcRenderer.invoke('system:open-external', url),

@@ -1,5 +1,5 @@
 import { setGlyphViewport } from '@/features/lyrics/glyphViewport';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Copy,
@@ -39,7 +39,8 @@ import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { SmoothProgressBar } from '@/components/playback/SmoothProgressBar';
-import { HogwartsLyricsOverlay } from '@/features/lyrics/HogwartsLyricsOverlay';
+import { VolumeGlassSlider } from '@/components/playback/VolumeGlassSlider';
+import { DynamicThemeLyricsOverlay } from '@/components/visuals/DynamicThemeHost';
 import { LyricsStage } from '@/features/lyrics/LyricsStage';
 import { PartyLyricsStage } from '@/features/lyrics/PartyLyricsStage';
 import { StarLyricsStage } from '@/features/lyrics/StarLyricsStage';
@@ -48,6 +49,7 @@ import { getElectronAPI } from '@/services/electronBridge';
 import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { formatDuration } from '@/utils/format';
 import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
+import { findThemeDefinition } from '@/utils/themeRegistry';
 
 interface NowPlayingPageProps {
   onControl: (action: PlaybackAction, value?: number) => void;
@@ -61,6 +63,18 @@ const PANEL_TAB_OPTIONS = [
 export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
   const playback = useCleflyricStore((s) => s.playback);
   const visualizer = useCleflyricStore((s) => s.visualizer);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
+  const activeThemeDef = useMemo(
+    () => findThemeDefinition(visualizer, installedThemes),
+    [visualizer, installedThemes]
+  );
+  const installedRecord = useMemo(
+    () => installedThemes.find((t) => t.id === visualizer),
+    [installedThemes, visualizer]
+  );
+  const isInteractiveTheme = Boolean(activeThemeDef?.isInteractive);
+  const usesGlyphViewport = Boolean(activeThemeDef?.usesGlyphViewport);
+  const isStageOrUniverse = activeThemeDef?.renderKind === 'stage' || visualizer === 'universe';
   const palette = useCleflyricStore((s) => s.palette);
   const vibe = useCleflyricStore((s) => s.vibe);
   const shuffleOn = useCleflyricStore((s) => s.shuffleOn);
@@ -98,6 +112,18 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
   }, [remoteVolume]);
 
   useEffect(() => {
+    const endDrag = () => {
+      volumeDraggingRef.current = false;
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    return () => {
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!moreMenuOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
@@ -114,6 +140,23 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
     () => resolveHogwartsHouse(track, hogwartsHouseOverride, hogwartsSortNonce),
     [track, hogwartsHouseOverride, hogwartsSortNonce]
   );
+
+  const handleVolumeChange = useCallback(
+    (val: number) => {
+      setVolume(val);
+      if (val > 0) lastNonZeroVolumeRef.current = val;
+      onControl('volume', val);
+    },
+    [onControl]
+  );
+
+  const handleVolumeDragStart = useCallback(() => {
+    volumeDraggingRef.current = true;
+  }, []);
+
+  const handleVolumeDragEnd = useCallback(() => {
+    volumeDraggingRef.current = false;
+  }, []);
 
   const handleToggleMute = () => {
     if (volume > 0) {
@@ -227,13 +270,13 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
   return (
     <section
       className={`relative z-10 flex flex-1 flex-col justify-between px-6 lg:px-10 pb-5 pt-2 overflow-hidden ${
-        visualizer === 'universe' || visualizer === 'dj' ? 'pointer-events-none' : ''
+        isInteractiveTheme ? 'pointer-events-none' : ''
       }`}
     >
       {/* Main Stage */}
       <div
         className={`relative flex-1 flex items-center justify-center min-h-0 pb-3 ${
-          visualizer === 'universe' || visualizer === 'dj' ? 'pointer-events-none' : ''
+          isInteractiveTheme ? 'pointer-events-none' : ''
         }`}
       >
         <AnimatePresence mode="wait">
@@ -272,35 +315,20 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
             >
               <StarLyricsStage withBackdrop={false} />
             </motion.div>
-          ) : visualizer === 'hogwarts' ? (
+          ) : installedRecord?.hasLyricsOverlayComponent ? (
             <motion.div
-              key="hogwarts-center"
+              key={`${installedRecord.id}-center`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="relative z-10 flex h-full w-full flex-col min-h-0"
             >
-              <HogwartsLyricsOverlay />
+              <DynamicThemeLyricsOverlay themeRecord={installedRecord} />
             </motion.div>
-          ) : (visualizer === 'glyph-motion' || visualizer === 'constellation-wave') ? (
+          ) : usesGlyphViewport ? (
             <div ref={setGlyphViewport} className="relative h-full w-full pointer-events-none" />
-          ) : visualizer === 'particle-dissolve' ||
-            visualizer === 'universe' ||
-            visualizer === 'watercolor' ||
-            visualizer === 'scrapbook' ||
-            visualizer === 'kinetic-flow' ||
-            visualizer === 'neon-cards' ||
-            visualizer === 'dj' ||
-            visualizer === 'plasma-wave' ||
-            visualizer === 'doom' ||
-            visualizer === 'lyric-cover' ||
-            visualizer === 'desktop-editorial' ||
-            visualizer === 'studio-ui' ||
-            visualizer === 'code-ide' ||
-            visualizer === 'orbit-kinetic' ||
-            visualizer === 'periodic-table' ||
-            visualizer === 'nucleosynthesis' ? (
+          ) : isStageOrUniverse ? (
             <div key="custom-theme-stage" className="h-full w-full pointer-events-none" />
           ) : (
             <motion.div
@@ -705,66 +733,30 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
           </div>
         </div>
 
-        {/* Bottom-Right Volume & Stage View Pill */}
-        <div className="hidden sm:flex items-center gap-3 rounded-[22px] cleflyric-glass-panel px-4 py-3 shrink-0">
-          <div className="flex items-center gap-2.5 w-32 lg:w-36">
-            <button
-              type="button"
+        {/* Bottom-Right Liquid Glass Sound & Stage View Pill (tinted: zero per-frame DOM snapshot overhead) */}
+        <GlassCard
+          material="tinted"
+          className="hidden sm:flex items-center gap-3 rounded-[22px] bg-[#0e0d18]/85 border border-white/12 px-3.5 py-2.5 shrink-0"
+        >
+          <div className="flex items-center gap-2.5">
+            <GlassButton
+              size="sm"
+              material="tinted"
               onClick={handleToggleMute}
               aria-label={volume === 0 ? 'Unmute' : 'Mute'}
               title={volume === 0 ? 'Unmute' : `Mute (${volume}%)`}
-              className="text-white/65 hover:text-white transition-colors duration-150 shrink-0"
+              className="w-8 !px-0 bg-neutral-900/90 text-white/80 hover:text-white"
             >
-              {volume === 0 ? (
-                <VolumeX className="h-4 w-4" />
-              ) : volume < 50 ? (
-                <Volume1 className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
-            </button>
-            <div className="group relative flex-1 min-w-0 flex items-center h-6">
-              <div className="relative h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-                <div
-                  className="h-full w-full origin-left rounded-full will-change-transform"
-                  style={{
-                    transform: `scaleX(${volume / 100})`,
-                    backgroundColor: sliderAccentHex,
-                  }}
-                />
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 right-2.5 will-change-transform"
-                style={{ transform: `translate3d(${volume}%, 0, 0)` }}
-              >
-                <span className="absolute top-1/2 left-0 -translate-y-1/2 block h-2.5 w-2.5 rounded-full bg-white shadow-sm opacity-85 group-hover:opacity-100 group-hover:scale-110 transition-[opacity,transform] duration-150" />
-              </div>
-              <input
-                type="range"
-                aria-label="Volume"
-                min={0}
-                max={100}
-                step={1}
-                value={volume}
-                onPointerDown={() => {
-                  volumeDraggingRef.current = true;
-                }}
-                onPointerUp={() => {
-                  volumeDraggingRef.current = false;
-                }}
-                onBlur={() => {
-                  volumeDraggingRef.current = false;
-                }}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setVolume(val);
-                  if (val > 0) lastNonZeroVolumeRef.current = val;
-                  onControl('volume', val);
-                }}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              />
-            </div>
+              {volume === 0 ? <VolumeX /> : volume < 50 ? <Volume1 /> : <Volume2 />}
+            </GlassButton>
+            <VolumeGlassSlider
+              value={volume}
+              color={sliderAccentHex}
+              onChange={handleVolumeChange}
+              onDragStart={handleVolumeDragStart}
+              onDragEnd={handleVolumeDragEnd}
+              className="w-28 lg:w-32"
+            />
           </div>
 
           <GlassButtonGroup
@@ -792,7 +784,7 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
               {windowState.isFullScreen ? <Minimize2 /> : <Maximize2 />}
             </GlassButtonGroupItem>
           </GlassButtonGroup>
-        </div>
+        </GlassCard>
       </div>
       )}
     </section>

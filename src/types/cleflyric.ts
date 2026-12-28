@@ -1,10 +1,14 @@
-export type VisualizerMode =
+export type CoreVisualizerMode =
   | 'ambient'
   | 'party'
   | 'lyrics'
   | 'universe'
   | 'star'
   | 'particle-dissolve'
+  | 'lyric-cinema';
+
+export type KnownVisualizerMode =
+  | CoreVisualizerMode
   | 'watercolor'
   | 'scrapbook'
   | 'kinetic-flow'
@@ -22,6 +26,69 @@ export type VisualizerMode =
   | 'hogwarts'
   | 'periodic-table'
   | 'nucleosynthesis';
+
+export type VisualizerMode = KnownVisualizerMode | (string & {});
+
+export type ThemeRenderKind = 'core-scene' | 'r3f-scene' | 'stage';
+
+export interface ThemeCatalogEntry {
+  id: string;
+  version: string;
+  minAppVersion: string;
+  label: string;
+  shortLabel: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  tags: string[];
+  tintClass: string;
+  iconName: string;
+  supportsLyricsOverlay: boolean;
+  supportsAudioReactivity: boolean;
+  performanceCost: 'low' | 'medium' | 'high';
+  renderKind: ThemeRenderKind;
+  isLightTheme?: boolean;
+  isInteractive?: boolean;
+  usesGlyphViewport?: boolean;
+  customCamera?: boolean;
+  hasLyricsOverlayComponent?: boolean;
+  sizeBytes: number;
+  sha256: string;
+  downloadUrl: string;
+  entry?: string;
+  css?: string | null;
+  assets?: string[];
+}
+
+export interface ThemeCatalog {
+  schemaVersion: 1;
+  generatedAt: string;
+  baseUrl?: string;
+  themes: ThemeCatalogEntry[];
+}
+
+export interface InstalledThemeRecord extends ThemeCatalogEntry {
+  installedAt: string;
+  installedSizeBytes: number;
+  sourceUrl?: string;
+}
+
+export interface ThemeDownloadProgress {
+  themeId: string;
+  status: 'downloading' | 'verifying' | 'extracting' | 'installed' | 'error';
+  receivedBytes: number;
+  totalBytes: number;
+  percent: number;
+  error?: string;
+}
+
+export interface ThemeCatalogResponse {
+  ok: boolean;
+  source: 'remote' | 'local' | 'empty';
+  catalogUrl: string | null;
+  themes: ThemeCatalogEntry[];
+  error?: string;
+}
 
 export type HogwartsHouseId = 'gryffindor' | 'slytherin' | 'ravenclaw' | 'hufflepuff';
 export type HogwartsHouseOverride = 'auto' | HogwartsHouseId;
@@ -210,6 +277,7 @@ export interface CleflyricSettings {
   ambientLineFlowSpeed: number; // 0.2 to 2.5
   ambientLineBeatSync: boolean;
   showStartupAnimation: boolean;
+  themeCatalogUrl: string;
 }
 
 export interface WindowStateInfo {
@@ -298,6 +366,16 @@ export interface CleflyricElectronAPI {
     fetchAudioBytes: (
       url: string
     ) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+  };
+  themes: {
+    fetchCatalog: () => Promise<ThemeCatalogResponse>;
+    listInstalled: () => Promise<InstalledThemeRecord[]>;
+    install: (
+      themeId: string
+    ) => Promise<{ ok: boolean; installed?: InstalledThemeRecord; error?: string }>;
+    uninstall: (themeId: string) => Promise<{ ok: boolean; error?: string }>;
+    openThemesFolder: () => Promise<void>;
+    onProgress: (callback: (progress: ThemeDownloadProgress) => void) => () => void;
   };
   system: {
     fetchImageDataUrl: (url: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>;

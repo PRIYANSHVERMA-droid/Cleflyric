@@ -5,6 +5,7 @@ import {
   Menu,
   MenuItemConstructorOptions,
   nativeImage,
+  protocol,
   session,
   shell,
   Tray,
@@ -14,7 +15,21 @@ import path from 'node:path';
 import { registerIpcHandlers } from './ipc/handlers';
 import { emitWindowStateTo, isWindowFullscreenOrSpanning, setAppFullscreen } from './services/fullscreen';
 import { closeSpotifyOnAppExit, launchSpotifyInBackground } from './services/spotifyCompanion';
+import { registerThemeProtocol } from './services/themeManager';
 import { setYtMusicAppQuitting } from './services/ytmusic';
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'cleflyric-theme',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+]);
 
 function loadEnvFile(): void {
   const candidates = [
@@ -355,6 +370,7 @@ if (!gotLock) {
           callback({});
         });
     });
+    registerThemeProtocol();
     registerIpcHandlers(() => mainWindow);
     buildAppMenu();
     createMainWindow();

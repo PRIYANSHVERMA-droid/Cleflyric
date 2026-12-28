@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useSyncedLyricIndex } from '@/hooks/useSyncedLyricIndex';
 import { useCleflyricStore } from '@/store/useCleflyricStore';
 import { audioEngine } from '@/utils/audioAnalyser';
+import { resolveThemeAsset } from '@/utils/themeAssets';
 
 const VERT_SRC = `
 attribute vec2 aPos;
@@ -845,7 +846,7 @@ export function DoomStage() {
               }}
             >
               <img
-                src="./images/doom-profile.png"
+                src={resolveThemeAsset('doom', 'images/doom-profile.png')}
                 alt=""
                 draggable={false}
                 className="h-full w-auto object-contain object-left-bottom"
@@ -871,7 +872,7 @@ export function DoomStage() {
               }}
             >
               <img
-                src="./images/doom-hero.png"
+                src={resolveThemeAsset('doom', 'images/doom-hero.png')}
                 alt=""
                 draggable={false}
                 className="h-[92vh] w-full max-w-[1600px] object-cover object-top"
@@ -897,7 +898,7 @@ export function DoomStage() {
               }}
             >
               <img
-                src="./images/doom-monolith.png"
+                src={resolveThemeAsset('doom', 'images/doom-monolith.png')}
                 alt=""
                 draggable={false}
                 className="h-full w-auto object-contain object-right-bottom"
@@ -923,7 +924,7 @@ export function DoomStage() {
               }}
             >
               <img
-                src="./images/doom-eye.png"
+                src={resolveThemeAsset('doom', 'images/doom-eye.png')}
                 alt=""
                 draggable={false}
                 className="h-full w-auto object-contain object-right-bottom"
