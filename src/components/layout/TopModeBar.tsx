@@ -38,6 +38,7 @@ import {
   useCleflyricStore,
 } from '@/store/useCleflyricStore';
 import { ScreenRoute, VisualizerMode } from '@/types/cleflyric';
+import { resolveSakuraTimeMode } from '@/utils/sakuraMood';
 import {
   findThemeDefinition,
   getInstalledThemeDefinitions,
@@ -72,6 +73,10 @@ export function TopModeBar() {
   const setMiniPlayer = useCleflyricStore((s) => s.setMiniPlayer);
   const topBarThemes = useCleflyricStore((s) => s.topBarThemes);
   const installedThemes = useCleflyricStore((s) => s.installedThemes);
+  const track = useCleflyricStore((s) => s.playback.track);
+  const vibe = useCleflyricStore((s) => s.vibe);
+  const palette = useCleflyricStore((s) => s.palette);
+  const sakuraTimeOverride = useCleflyricStore((s) => s.sakuraTimeOverride);
   const toggleTopBarTheme = useCleflyricStore((s) => s.toggleTopBarTheme);
   const moveTopBarTheme = useCleflyricStore((s) => s.moveTopBarTheme);
   const resetTopBarThemes = useCleflyricStore((s) => s.resetTopBarThemes);
@@ -127,9 +132,12 @@ export function TopModeBar() {
     [installedThemes]
   );
 
-  const isLightTheme = Boolean(
-    findThemeDefinition(visualizer, installedThemes)?.isLightTheme
-  );
+  const isLightTheme = useMemo(() => {
+    if (visualizer === 'sakura') {
+      return resolveSakuraTimeMode(track, vibe, palette, sakuraTimeOverride) === 'day';
+    }
+    return Boolean(findThemeDefinition(visualizer, installedThemes)?.isLightTheme);
+  }, [visualizer, installedThemes, track, vibe, palette, sakuraTimeOverride]);
 
   const modeOptions = useMemo(
     () =>

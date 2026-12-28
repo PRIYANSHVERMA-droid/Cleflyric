@@ -24,6 +24,7 @@ export type KnownVisualizerMode =
   | 'doom'
   | 'lyric-cover'
   | 'hogwarts'
+  | 'sakura'
   | 'periodic-table'
   | 'nucleosynthesis';
 
@@ -92,6 +93,9 @@ export interface ThemeCatalogResponse {
 
 export type HogwartsHouseId = 'gryffindor' | 'slytherin' | 'ravenclaw' | 'hufflepuff';
 export type HogwartsHouseOverride = 'auto' | HogwartsHouseId;
+export type SakuraTimeMode = 'day' | 'night';
+export type SakuraTimeOverride = 'auto' | SakuraTimeMode;
+export type SakuraViewMode = 'wide' | 'island';
 export type ElementsSubMode = 'quantum-reactor' | 'constellation-bond';
 
 export type MusicProvider = 'spotify' | 'ytmusic';
@@ -151,6 +155,7 @@ export interface VisualizerPreset {
   themePreset: ThemePreset;
   animationIntensity: number;
   hogwartsHouse?: HogwartsHouseOverride;
+  sakuraTime?: SakuraTimeOverride;
 }
 
 export type PerformanceMode = 'high' | 'balanced' | 'low';

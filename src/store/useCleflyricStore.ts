@@ -4,6 +4,8 @@ import {
   ArtworkPalette,
   ElementsSubMode,
   HogwartsHouseOverride,
+  SakuraTimeOverride,
+  SakuraViewMode,
   MusicProvider,
   PlaybackState,
   ScreenRoute,
@@ -236,6 +238,8 @@ interface CleflyricStoreState {
   elementsSubMode: ElementsSubMode;
   hogwartsHouseOverride: HogwartsHouseOverride;
   hogwartsSortNonce: number;
+  sakuraTimeOverride: SakuraTimeOverride;
+  sakuraViewMode: SakuraViewMode;
   particleDensity: number;
   colorLock: boolean;
   beatSync: boolean;
@@ -271,6 +275,8 @@ interface CleflyricStoreState {
   setElementsSubMode: (mode: ElementsSubMode) => void;
   setHogwartsHouseOverride: (house: HogwartsHouseOverride) => void;
   rerollHogwartsHouse: () => void;
+  setSakuraTimeOverride: (mode: SakuraTimeOverride) => void;
+  setSakuraViewMode: (view: SakuraViewMode) => void;
   setParticleDensity: (density: number) => void;
   setColorLock: (locked: boolean) => void;
   setBeatSync: (enabled: boolean) => void;
@@ -336,6 +342,8 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
   elementsSubMode: loadStoredElementsSubMode(),
   hogwartsHouseOverride: 'auto',
   hogwartsSortNonce: 0,
+  sakuraTimeOverride: 'auto',
+  sakuraViewMode: 'wide',
   particleDensity: 1,
   colorLock: false,
   beatSync: true,
@@ -448,6 +456,10 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
       hogwartsHouseOverride: 'auto',
       hogwartsSortNonce: s.hogwartsSortNonce + 1,
     })),
+
+  setSakuraTimeOverride: (sakuraTimeOverride) => set({ sakuraTimeOverride }),
+
+  setSakuraViewMode: (sakuraViewMode) => set({ sakuraViewMode }),
 
   setParticleDensity: (particleDensity) =>
     set({ particleDensity: Math.max(0.5, Math.min(1.5, particleDensity)) }),
@@ -663,6 +675,7 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
       themePreset: s.settings.themePreset,
       animationIntensity: s.settings.animationIntensity,
       hogwartsHouse: s.hogwartsHouseOverride,
+      sakuraTime: s.sakuraTimeOverride,
     };
     const next = [...s.visualizerPresets, preset];
     saveStoredPresets(next);
@@ -680,6 +693,7 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
       visualizer: isInstalled ? preset.mode : 'universe',
       starFormationOverride: preset.starFormation,
       hogwartsHouseOverride: preset.hogwartsHouse ?? 'auto',
+      sakuraTimeOverride: preset.sakuraTime ?? 'auto',
       particleDensity: preset.particleDensity,
       colorLock: false,
     });

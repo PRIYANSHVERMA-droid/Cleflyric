@@ -24,7 +24,7 @@ import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { getElectronAPI } from '@/services/electronBridge';
 import { MAX_TOP_BAR_THEMES, useCleflyricStore } from '@/store/useCleflyricStore';
-import { HogwartsHouseOverride, StarFormationOverride } from '@/types/cleflyric';
+import { HogwartsHouseOverride, SakuraTimeOverride, StarFormationOverride } from '@/types/cleflyric';
 import { audioEngine, type AudioSourceMode } from '@/utils/audioAnalyser';
 import { HOGWARTS_HOUSE_LIST } from '@/utils/hogwartsHouses';
 import { pageTransition } from '@/utils/motion';
@@ -58,6 +58,8 @@ export function VisualizersPage() {
   const setStarFormationOverride = useCleflyricStore((s) => s.setStarFormationOverride);
   const hogwartsHouseOverride = useCleflyricStore((s) => s.hogwartsHouseOverride);
   const setHogwartsHouseOverride = useCleflyricStore((s) => s.setHogwartsHouseOverride);
+  const sakuraTimeOverride = useCleflyricStore((s) => s.sakuraTimeOverride);
+  const setSakuraTimeOverride = useCleflyricStore((s) => s.setSakuraTimeOverride);
   const particleDensity = useCleflyricStore((s) => s.particleDensity);
   const setParticleDensity = useCleflyricStore((s) => s.setParticleDensity);
   const colorLock = useCleflyricStore((s) => s.colorLock);
@@ -106,6 +108,7 @@ export function VisualizersPage() {
   );
 
   const hogwartsInstalled = installedById.has('hogwarts');
+  const sakuraInstalled = installedById.has('sakura');
 
   const downloadableCatalog = useMemo(
     () => themeCatalog.filter((entry) => !isCoreTheme(entry.id)),
@@ -847,6 +850,36 @@ export function VisualizersPage() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {sakuraInstalled && (
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
+                Cherry Blossom Atmosphere
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { value: 'auto', label: 'Auto by Song' },
+                    { value: 'day', label: 'Daylight Stillwater' },
+                    { value: 'night', label: 'Moonlit Stillwater' },
+                  ] as Array<{ value: SakuraTimeOverride; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setSakuraTimeOverride(opt.value)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                      sakuraTimeOverride === opt.value
+                        ? 'border-pink-400/60 bg-pink-500/25 text-white'
+                        : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
           )}

@@ -13,6 +13,7 @@ import {
 import { useCleflyricStore } from '@/store/useCleflyricStore';
 import { VisualizerMode } from '@/types/cleflyric';
 import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
+import { resolveSakuraTimeMode, SAKURA_PROFILES } from '@/utils/sakuraMood';
 import { overlayTransition } from '@/utils/motion';
 import { isCoreTheme } from '@/utils/themeRegistry';
 import UniverseScene from './scenes/UniverseScene';
@@ -82,16 +83,22 @@ export const VisualEngine = memo(function VisualEngine({
   const visualizer = useCleflyricStore((s) => s.visualizer);
   const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const palette = useCleflyricStore((s) => s.palette);
-  const vibeEnergy = useCleflyricStore((s) => s.vibe.energy);
+  const vibe = useCleflyricStore((s) => s.vibe);
+  const vibeEnergy = vibe.energy;
   const track = useCleflyricStore((s) => s.playback.track);
   const trackId = track?.id;
   const trackUrl = track?.externalUrl || track?.uri;
   const trackArtUrl = track?.albumArtUrl;
   const hogwartsHouseOverride = useCleflyricStore((s) => s.hogwartsHouseOverride);
   const hogwartsSortNonce = useCleflyricStore((s) => s.hogwartsSortNonce);
+  const sakuraTimeOverride = useCleflyricStore((s) => s.sakuraTimeOverride);
   const hogwartsHouse = useMemo(
     () => resolveHogwartsHouse(track, hogwartsHouseOverride, hogwartsSortNonce),
     [track, hogwartsHouseOverride, hogwartsSortNonce]
+  );
+  const sakuraMode = useMemo(
+    () => resolveSakuraTimeMode(track, vibe, palette, sakuraTimeOverride),
+    [track, vibe, palette, sakuraTimeOverride]
   );
   const starFormationOverride = useCleflyricStore((s) => s.starFormationOverride);
   const particleDensity = useCleflyricStore((s) => s.particleDensity);
@@ -195,12 +202,16 @@ export const VisualEngine = memo(function VisualEngine({
     if (effectiveMode === 'hogwarts') {
       return `radial-gradient(circle at 50% 25%, ${hogwartsHouse.bgTop} 0%, ${hogwartsHouse.bgMid} 58%, ${hogwartsHouse.bgBottom} 100%)`;
     }
+    if (effectiveMode === 'sakura') {
+      return SAKURA_PROFILES[sakuraMode].backdropGradient;
+    }
     return `radial-gradient(circle at 22% 18%, ${palette.primary}2c 0%, transparent 52%), radial-gradient(circle at 80% 78%, ${palette.accent}24 0%, transparent 54%), radial-gradient(circle at 50% 50%, ${palette.secondary}16 0%, #030306 78%)`;
   }, [
     effectiveMode,
     hogwartsHouse.bgBottom,
     hogwartsHouse.bgMid,
     hogwartsHouse.bgTop,
+    sakuraMode,
     palette.accent,
     palette.primary,
     palette.secondary,
@@ -292,12 +303,20 @@ export const VisualEngine = memo(function VisualEngine({
                           particleDensity,
                           house: hogwartsHouse,
                         }
-                      : {
-                          ...sceneProps,
-                          energy: vibeEnergy,
-                          trackId,
-                          particleDensity,
-                        }
+                      : effectiveMode === 'sakura'
+                        ? {
+                            ...sceneProps,
+                            energy: vibeEnergy,
+                            trackId,
+                            particleDensity,
+                            sakuraMode,
+                          }
+                        : {
+                            ...sceneProps,
+                            energy: vibeEnergy,
+                            trackId,
+                            particleDensity,
+                          }
                   }
                 />
               )}
