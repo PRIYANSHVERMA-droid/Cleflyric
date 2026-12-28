@@ -350,19 +350,19 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'sakura',
-    version: '4.0.0',
+    version: '6.1.0',
     label: 'Cherry Blossom',
     shortLabel: 'Sakura',
     title: 'CHERRY BLOSSOM',
-    subtitle: 'Depth-Separated Stillwater Cycles Scene, Flowing Lake & Reflected Lyrics',
+    subtitle: 'Audio-Reactive 3D Stillwater Scene, Planar-Reflection Lake & Falling Petals',
     description:
-      'Pulled-back depth-separated Stillwater cherry blossom island rendered from Blender Cycles, brought alive with genuinely flowing GLSL mountain-lake water, dynamic tree & lantern reflections, parallax drift, song-driven Day/Night crossfades, and shimmering lake-reflected lyrics.',
-    tags: ['Cycles Layers', 'Flowing Lake', 'Day & Night'],
+      'A cherry tree on a rocky island in spring. Switch between moonlight and morning mist as petals fall from the canopy onto the lake. Music gently changes the breeze, light and reflections.',
+    tags: ['3D GLB Scene', 'Planar Water', 'Music Reactive'],
     tintClass: 'from-pink-400/24 via-sky-500/14 to-amber-300/10',
     iconName: 'Flower2',
     supportsLyricsOverlay: true,
     supportsAudioReactivity: true,
-    performanceCost: 'low',
+    performanceCost: 'medium',
     renderKind: 'r3f-scene',
     customCamera: true,
     hasLyricsOverlayComponent: true,
@@ -371,10 +371,24 @@ const DOWNLOADABLE_THEMES = [
     lyricsOverlayFile: 'src/features/lyrics/SakuraLyricsOverlay.tsx',
     lyricsOverlayExport: 'SakuraLyricsOverlay',
     publicAssets: [
-      'sakura/stillwater-bg-day.webp',
-      'sakura/stillwater-bg-night.webp',
-      'sakura/stillwater-hero-day.webp',
-      'sakura/stillwater-hero-night.webp',
+      'sakura/glb/metadata.json',
+      'sakura/glb/tree_wood_detail.glb',
+      'sakura/glb/island_detail.glb',
+      'sakura/glb/crown.bin',
+      'sakura/glb/shore.bin',
+      'sakura/glb/shore_petals.glb',
+      'sakura/glb/lantern.glb',
+      'sakura/glb/water.glb',
+      'sakura/glb/ridges.glb',
+      'sakura/glb/cedars_lake.glb',
+      'sakura/glb/cedars_lod1.glb',
+      'sakura/glb/cedar_near_instances.bin',
+      'sakura/glb/cedar_far_instances.bin',
+      'sakura/glb/sedge.glb',
+      'sakura/glb/sedge_instances.bin',
+      'sakura/glb/blossom_spray.glb',
+      'sakura/glb/blossom_atlas.webp',
+      'sakura/glb/blossom_instances.bin',
     ],
   },
   {
@@ -801,6 +815,24 @@ async function buildSingleTheme(theme) {
 }
 
 async function main() {
+  // Rebuilding one installed theme must not remove other local packs.
+  const single = process.argv.find((arg) => arg.startsWith('--only='));
+  if (single) {
+    const theme = DOWNLOADABLE_THEMES.find((item) => item.id === single.slice(7));
+    if (!theme) throw new Error('Unknown theme ' + single);
+    const file = path.join(OUT_DIR, 'catalog.json');
+    await fs.promises.mkdir(OUT_DIR, { recursive: true });
+    const catalog = fs.existsSync(file)
+      ? JSON.parse(await fs.promises.readFile(file, 'utf8'))
+      : { schemaVersion: 1, themes: [] };
+    const entry = await buildSingleTheme(theme);
+    const index = catalog.themes.findIndex((item) => item.id === theme.id);
+    if (index >= 0) catalog.themes[index] = entry;
+    else catalog.themes.push(entry);
+    catalog.generatedAt = new Date().toISOString();
+    await fs.promises.writeFile(file, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
+    return;
+  }
   await fs.promises.rm(OUT_DIR, { recursive: true, force: true });
   await fs.promises.mkdir(OUT_DIR, { recursive: true });
 

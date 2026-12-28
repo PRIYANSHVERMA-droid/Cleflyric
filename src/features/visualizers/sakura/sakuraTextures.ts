@@ -59,26 +59,3 @@ export function createSinglePetalTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-
-/**
- * Soft defocused pastel sakura petal for subtle near-camera lens depth-of-field.
- */
-export function createSoftBokehPetalTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const [canvas, ctx] = makeCanvas(size, size);
-  ctx.clearRect(0, 0, size, size);
-
-  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 56);
-  g.addColorStop(0, 'rgba(255, 232, 240, 0.85)');
-  g.addColorStop(0.42, 'rgba(242, 184, 203, 0.48)');
-  g.addColorStop(0.76, 'rgba(220, 123, 155, 0.14)');
-  g.addColorStop(1, 'rgba(220, 123, 155, 0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(64, 64, 56, 0, Math.PI * 2);
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}

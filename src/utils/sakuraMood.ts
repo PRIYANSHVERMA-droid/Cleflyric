@@ -164,11 +164,12 @@ export function resolveSakuraTimeMode(
     return override;
   }
   if (!track) {
-    return 'day';
+    return 'night';
   }
 
   const text = `${track.title} ${track.album} ${track.artist}`.toLowerCase();
-  let score = 0;
+  // Night is the primary default mood unless song metadata/energy clearly points to Day
+  let score = -0.35;
 
   if (NIGHT_KEYWORDS.test(text)) score -= 2.2;
   if (DAY_KEYWORDS.test(text)) score += 2.2;
@@ -186,8 +187,8 @@ export function resolveSakuraTimeMode(
 
   if (Math.abs(score) < 0.15) {
     const h = hashFnv1a(`${track.id}|${track.title}|${track.artist}`);
-    return h % 2 === 0 ? 'day' : 'night';
+    return h % 3 === 0 ? 'day' : 'night';
   }
 
-  return score >= 0 ? 'day' : 'night';
+  return score > 0 ? 'day' : 'night';
 }

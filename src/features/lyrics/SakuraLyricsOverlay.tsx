@@ -51,16 +51,16 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
   const textColorActive = isDay ? '#122938' : '#fff7f2';
   const textColorCurrent = isDay ? '#9f1239' : '#fde68a';
   const textColorSung = isDay ? '#122938' : '#fbcfe8';
-  const textColorUpcoming = isDay ? 'rgba(18, 41, 56, 0.46)' : 'rgba(241, 245, 249, 0.44)';
-  const textColorMuted = isDay ? 'rgba(18, 41, 56, 0.54)' : 'rgba(226, 236, 248, 0.50)';
+  const textColorUpcoming = isDay ? 'rgba(18, 41, 56, 0.56)' : 'rgba(241, 245, 249, 0.56)';
+  const textColorMuted = isDay ? 'rgba(18, 41, 56, 0.72)' : 'rgba(226, 236, 248, 0.56)';
 
   const currentShadow = isDay
     ? '0 2px 20px rgba(242, 248, 252, 0.96), 0 0 34px rgba(255, 232, 242, 0.85)'
-    : '0 0 24px rgba(251, 191, 36, 0.68), 0 0 46px rgba(244, 114, 182, 0.46), 0 2px 16px rgba(2, 8, 18, 0.95)';
+    : '0 0 24px rgba(251, 191, 36, 0.68), 0 0 46px rgba(244, 114, 182, 0.46), 0 2px 16px rgba(2, 8, 18, 0.96)';
 
   const defaultShadow = isDay
-    ? '0 1px 14px rgba(242, 248, 252, 0.98), 0 0 24px rgba(242, 248, 252, 0.92), 0 0 36px rgba(242, 248, 252, 0.72)'
-    : '0 2px 16px rgba(2, 8, 18, 0.95)';
+    ? '0 1px 14px rgba(242, 248, 252, 0.98), 0 0 24px rgba(242, 248, 252, 0.92), 0 0 38px rgba(242, 248, 252, 0.80)'
+    : '0 2px 18px rgba(2, 8, 18, 0.98), 0 0 14px rgba(2, 8, 18, 0.88)';
 
   const reflectionColor = isDay ? 'rgba(18, 41, 56, 0.62)' : 'rgba(255, 242, 226, 0.72)';
   const reflectionShadow = isDay
@@ -76,15 +76,15 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
     : 'linear-gradient(90deg, transparent 0%, rgba(249, 168, 212, 0.78) 60%, rgba(253, 230, 138, 0.98) 100%)';
 
   return (
-    <div className="pointer-events-none relative flex h-full w-full flex-col items-center justify-end pb-9 sm:pb-12 px-6 sm:px-14 text-center select-none overflow-hidden">
+    <div className="pointer-events-none relative flex h-full w-full flex-col items-center justify-end pb-6 sm:pb-8 px-6 sm:px-14 text-center select-none overflow-hidden">
       <style>{SHIMMER_KEYFRAMES}</style>
 
       {/* Poetic Lake-Reflected Lyrics Stage */}
-      <div className="relative flex w-full max-w-4xl flex-col items-center">
+      <div className="relative flex w-full max-w-5xl flex-col items-center">
         {track && lines.length > 0 && activeLine ? (
           <>
             {/* Whispered previous line */}
-            <div className="mb-1.5 min-h-[1.5rem]">
+            <div className="mb-1 min-h-[1.35rem]">
               {prevLine && (
                 <button
                   type="button"
@@ -125,7 +125,7 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
               >
                 <div
                   style={{ fontFamily: "'Cormorant Garamond', 'Playfair Display', Georgia, serif" }}
-                  className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[clamp(1.7rem,3.6vw,3.15rem)] font-medium leading-[1.18] tracking-[0.03em]"
+                  className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[clamp(1.55rem,3.1vw,2.75rem)] font-medium leading-[1.16] tracking-[0.03em]"
                 >
                   {words.map((word, wi) => {
                     const isCurrent = wi === clampedWordIdx;
