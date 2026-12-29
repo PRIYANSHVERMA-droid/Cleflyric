@@ -53,6 +53,7 @@ nsis:
 linux:
   icon: build/icon.png
   category: AudioVideo
+  maintainer: CLEFLYRIC Studio <82923936+PRIYANSHVERMA-droid@users.noreply.github.com>
   target:
     - target: AppImage
       arch:

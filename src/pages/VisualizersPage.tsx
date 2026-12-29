@@ -508,7 +508,7 @@ export function VisualizersPage() {
                 </p>
                 <p className="mt-2 text-xs text-white/60 max-w-md mx-auto leading-relaxed">
                   {downloadableCatalog.length === 0
-                    ? 'Run npm run build:themes locally to test theme packs right away, or set your GitHub Releases catalog.json URL in Settings.'
+                    ? 'Check your internet connection and click Refresh, or verify your Theme Catalog URL in Settings.'
                     : 'Try clearing your search query or switching to the All filter.'}
                 </p>
                 {downloadableCatalog.length === 0 && (

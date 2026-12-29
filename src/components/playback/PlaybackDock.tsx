@@ -34,6 +34,7 @@ export function PlaybackDock({ onControl }: PlaybackDockProps) {
   const playback = useCleflyricStore((s) => s.playback);
   const visualizer = useCleflyricStore((s) => s.visualizer);
   const setVisualizer = useCleflyricStore((s) => s.setVisualizer);
+  const setLyricsStyle = useCleflyricStore((s) => s.setLyricsStyle);
   const setRoute = useCleflyricStore((s) => s.setRoute);
   const windowState = useCleflyricStore((s) => s.windowState);
   const topBarThemes = useCleflyricStore((s) => s.topBarThemes);
@@ -262,6 +263,7 @@ export function PlaybackDock({ onControl }: PlaybackDockProps) {
                 onValueChange={(v) => {
                   const mode = v as VisualizerMode;
                   setVisualizer(mode);
+                  if (mode === 'lyrics') setLyricsStyle('editorial');
                   setRoute(mode === 'lyrics' ? 'lyrics' : 'now-playing');
                 }}
                 highlightClassName="bg-violet-600"

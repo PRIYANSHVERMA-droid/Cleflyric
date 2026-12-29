@@ -8,15 +8,8 @@ import {
   resolveEdgeLightParams,
   type Rgb,
 } from '@/utils/edgeLight';
-import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
-import { resolveSakuraTimeMode, SAKURA_PROFILES } from '@/utils/sakuraMood';
 import { getLiveProgressMs } from '@/utils/playbackClock';
 import { getBeatState, getSongBpm, getTapBeatOverride } from '@/utils/starBeat';
-
-const GLYPH_EDGE_RED_COLORS: { primary: Rgb; accent: Rgb } = {
-  primary: [255, 36, 66],
-  accent: [255, 68, 92],
-};
 
 /**
  * Shared app-wide ambient perimeter edge light rendered with the same
@@ -33,11 +26,7 @@ export function FullscreenAura() {
   const isPlaying = useCleflyricStore((s) => s.playback.isPlaying);
   const track = useCleflyricStore((s) => s.playback.track);
   const trackId = track?.id;
-  const hogwartsHouseOverride = useCleflyricStore((s) => s.hogwartsHouseOverride);
-  const hogwartsSortNonce = useCleflyricStore((s) => s.hogwartsSortNonce);
-  const sakuraTimeOverride = useCleflyricStore((s) => s.sakuraTimeOverride);
-  const vibe = useCleflyricStore((s) => s.vibe);
-  const vibeEnergy = vibe.energy;
+  const vibeEnergy = useCleflyricStore((s) => s.vibe.energy);
   const beatSync = useCleflyricStore((s) => s.beatSync);
   const reducedMotion = useCleflyricStore((s) => s.settings.reducedMotion);
   const performanceMode = useCleflyricStore((s) => s.settings.performanceMode);
@@ -57,27 +46,6 @@ export function FullscreenAura() {
   const flowSpeed = useCleflyricStore((s) => s.settings.ambientLineFlowSpeed ?? 1.0);
   const ambientBeatSync = useCleflyricStore((s) => s.settings.ambientLineBeatSync ?? true);
 
-  const auraPalette = useMemo(() => {
-    if (visualizer === 'hogwarts') {
-      const h = resolveHogwartsHouse(track, hogwartsHouseOverride, hogwartsSortNonce);
-      return {
-        primary: h.primaryBright,
-        secondary: h.secondary,
-        accent: h.accent,
-      };
-    }
-    if (visualizer === 'sakura') {
-      const mode = resolveSakuraTimeMode(track, vibe, palette, sakuraTimeOverride);
-      const profile = SAKURA_PROFILES[mode];
-      return {
-        primary: profile.edgePrimary,
-        secondary: profile.edgePrimary,
-        accent: profile.edgeAccent,
-      };
-    }
-    return palette;
-  }, [visualizer, track, vibe, hogwartsHouseOverride, hogwartsSortNonce, sakuraTimeOverride, palette]);
-
   const suppressedByKinetic =
     visualizer === 'kinetic-flow' && (route === 'now-playing' || route === 'lyrics');
   const isActive =
@@ -94,14 +62,12 @@ export function FullscreenAura() {
 
   const resolvedEdgeColors = useMemo(
     () =>
-      visualizer === 'glyph-motion'
-        ? GLYPH_EDGE_RED_COLORS
-        : resolveEdgeColors({
-            colorMode,
-            palette: auraPalette,
-            themePreset,
-          }),
-    [visualizer, colorMode, auraPalette, themePreset]
+      resolveEdgeColors({
+        colorMode,
+        palette,
+        themePreset,
+      }),
+    [colorMode, palette, themePreset]
   );
 
   const auraRef = useRef<HTMLDivElement | null>(null);
