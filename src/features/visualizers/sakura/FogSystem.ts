@@ -205,7 +205,7 @@ export class FogSystem {
     lanternPos?: [number, number, number],
     lanternIntensity?: number,
     sunDir?: THREE.Vector3,
-    audioAtmosphereBoost = 0
+    audioAtmosphereBoost = 0, mist = 0
   ): void {
     const speedMult = reducedMotion ? 0.25 : 1.0;
     this.time += Math.min(0.05, Math.max(0, dt)) * speedMult;
@@ -219,7 +219,7 @@ export class FogSystem {
         def.dayOpacity,
         def.nightOpacity,
         nightMix
-      );
+      ) * (1 + mist * 1.85);
       mat.uniforms.uNightMix.value = nightMix;
       mat.uniforms.uScatterBoost.value = Math.min(0.14, Math.max(0, audioAtmosphereBoost));
       (mat.uniforms.uMistColor.value as THREE.Color).copy(mistColor);

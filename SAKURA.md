@@ -48,3 +48,31 @@ Rebuilding updates the local archive and catalog. Installed copies are separate.
 
 Texture sources from Poly Haven under CC0 include [Sakura Bark](https://polyhaven.com/a/sakura_bark), [Rock Pitted Mossy](https://polyhaven.com/a/rock_pitted_mossy) and [Mossy Rock](https://polyhaven.com/a/mossy_rock).
 
+
+## Sakura 7.0.0 · listening guide
+
+Select Cherry Blossom and play a track. Open **Scene** beside Auto, Day and Night on Now Playing. Pure 3D Focus hides this overlay. Use Show Stage Overlays to bring it back.
+
+- **View** provides ten presets, ten camera views, five weather modes, wind and moon phase. Presets choose a matching day or night setting. You can change that choice afterward. Save scene stores a favorite locally, including the time override. Recall restores it. The shared Beat sync switch stays independent.
+- **Effects** controls music response, wildlife, the village, lakeside details, festival lanterns, shafts, petal storms, occasional events, gestures and lyric visibility. The optional lakeside details add a skiff, a passing train and a cascade. Silent Spring hides the buildings. Manual event buttons preview a shooting star, fireworks, a fish jump or a petal storm.
+- **Capture** saves a PNG or a silent WebM clip of up to 15 seconds from the rendered canvas. The stop button becomes available after the encoder produces frames. The capture omits lyrics and player controls. Wallpaper hides the app interface within the player window. Double-click or press Esc to exit.
+- Drag to reframe, move the pointer for a light gust, click water to make a ripple or click the stone lantern to brighten it. Reset view returns to the original wide shot. Reduced motion suppresses automatic camera travel, gestures and large events, and slows environmental animation.
+
+### Music and rendering
+
+SongDirector estimates sections from repeated pairs of timed lines, changes in short and long energy averages, and playback progress. The shared analyser supplies live FFT and transient data when a source is available. A grouped four-hit pulse estimates accents. Without a live signal Sonora uses its beat clock and a fallback arrangement. Song sections are estimates. No instrument separation or remote analysis runs. Disabling Beat sync fades the audio contribution while ambient animation continues.
+
+The new shoreline comes from scripts/sakura-shore.py. It writes a separate editable SakuraShore.blend and architecture.glb, leaving Stillwater.blend intact. Render-time systems share the existing controller and planar mirror. Weather uses six samples through a lit mist layer, GPU precipitation and procedural droplet rings. Swimming koi use a refracted shader approximation. The jump uses geometry. A chorus releases a reserve of instanced petals from the original blossom positions. The village, bridge, gates and other distant objects are designed for the supplied camera paths.
+
+Run the following from Sonora with Node 24 and Blender 5.3. The Blender command regenerates the shoreline in a separate working directory. Only the exported GLB belongs in the theme.
+
+```powershell
+D:\blender\blender.exe --background --factory-startup --python-exit-code 1 --python scripts/sakura-shore.py -- .\shore-output
+Copy-Item .\shore-output\architecture.glb .\public\sakura\glb\architecture.glb
+node --test scripts/test-sakura.mjs
+npm run typecheck
+npm run build:themes -- --only=sakura
+```
+
+The development checks used generated audio, test lyrics, a local Chrome WebGL session and an isolated Electron installation. Live streaming-provider sessions were not exercised.
+

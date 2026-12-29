@@ -1,4 +1,7 @@
-import { memo, useMemo } from 'react';
+import { markRefrains } from '../visualizers/sakura/SongDirector';
+import { SakuraPanel } from '../visualizers/sakura/SakuraPanel';
+import { interaction, settings, subscribe } from '../visualizers/sakura/SakuraSettings';
+import { memo, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCleflyricStore } from '@/store/useCleflyricStore';
 import type { SakuraTimeOverride } from '@/types/cleflyric';
@@ -20,14 +23,12 @@ const SHIMMER_KEYFRAMES = `
 `;
 
 export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
-  const {
-    track,
-    lines,
-    activeLineIndex,
-    activeWordIndex,
-    lineProgress,
-    seekToLine,
-  } = useSyncedLyricProgress({ trackLineProgress: true });
+  const { track, lines, isSynced, activeLineIndex, activeWordIndex, lineProgress, seekToLine } =
+    useSyncedLyricProgress({ trackLineProgress: true });
+
+  useEffect(() => {
+    if (track && isSynced) return markRefrains(track.id, lines);
+  }, [track, lines, isSynced]);
 
   const vibe = useCleflyricStore((s) => s.vibe);
   const palette = useCleflyricStore((s) => s.palette);
@@ -40,6 +41,10 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
     [track, vibe, palette, sakuraTimeOverride]
   );
 
+  const opt = useSyncExternalStore(subscribe, settings);
+  useEffect(() => {
+    if (activeLineIndex >= 0 && isSynced && opt.lyrics && !reducedMotion) interaction.lyric = 0.16;
+  }, [activeLineIndex, isSynced, opt.lyrics, reducedMotion]);
   const activeLine = lines[activeLineIndex] ?? null;
   const prevLine = activeLineIndex > 0 ? lines[activeLineIndex - 1] : null;
   const nextLine = activeLineIndex + 1 < lines.length ? lines[activeLineIndex + 1] : null;
@@ -79,8 +84,12 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
     <div className="pointer-events-none relative flex h-full w-full flex-col items-center justify-end pb-6 sm:pb-8 px-6 sm:px-14 text-center select-none overflow-hidden">
       <style>{SHIMMER_KEYFRAMES}</style>
 
+      <SakuraPanel day={isDay} />
       {/* Poetic Lake-Reflected Lyrics Stage */}
-      <div className="relative flex w-full max-w-5xl flex-col items-center">
+      <div
+        style={{ display: opt.lyrics ? undefined : 'none' }}
+        className="relative flex w-full max-w-5xl flex-col items-center"
+      >
         {track && lines.length > 0 && activeLine ? (
           <>
             {/* Whispered previous line */}
@@ -105,16 +114,8 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={`sakura-v4-line-${activeLineIndex}-${activeLine.text}`}
-                initial={
-                  reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, y: 10, filter: 'blur(5px)' }
-                }
-                animate={
-                  reducedMotion
-                    ? { opacity: 1 }
-                    : { opacity: 1, y: 0, filter: 'blur(0px)' }
-                }
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, filter: 'blur(5px)' }}
+                animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
                 exit={
                   reducedMotion
                     ? { opacity: 0, transition: { duration: 0.1 } }
@@ -155,10 +156,7 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
 
                 {/* Whisper-thin waterline progress filament & petal glow dot */}
                 <div className="relative mt-2.5 h-px w-full max-w-md">
-                  <div
-                    className="absolute inset-0"
-                    style={{ background: hairlineTrack }}
-                  />
+                  <div className="absolute inset-0" style={{ background: hairlineTrack }} />
                   <div
                     className="absolute left-0 top-0 h-full transition-[width] duration-75"
                     style={{
@@ -202,7 +200,9 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
                       transform: 'scaleY(-0.58)',
                       animation: reducedMotion
                         ? undefined
-                        : 'sakuraLakeShimmer 5.2s ease-in-out infinite',
+                        : 'sakuraLakeShimmer ' +
+                          (opt.weather === 'Rain' || opt.weather === 'Downpour' ? '3.2s' : '5.2s') +
+                          ' ease-in-out infinite',
                     }}
                     className="whitespace-nowrap text-[clamp(1.7rem,3.6vw,3.15rem)] font-medium leading-[1.08] tracking-[0.03em]"
                   >
@@ -255,10 +255,8 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
               aria-hidden="true"
               className="pointer-events-none mt-1 overflow-hidden"
               style={{
-                maskImage:
-                  'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 90%)',
-                WebkitMaskImage:
-                  'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 90%)',
+                maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 90%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 90%)',
               }}
             >
               <div
@@ -270,7 +268,9 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
                   transform: 'scaleY(-0.52)',
                   animation: reducedMotion
                     ? undefined
-                    : 'sakuraLakeShimmer 5.6s ease-in-out infinite',
+                    : 'sakuraLakeShimmer ' +
+                      (opt.weather === 'Rain' || opt.weather === 'Downpour' ? '3.6s' : '5.6s') +
+                      ' ease-in-out infinite',
                 }}
                 className="text-3xl sm:text-5xl font-medium tracking-[0.035em]"
               >
@@ -283,7 +283,7 @@ export const SakuraLyricsOverlay = memo(function SakuraLyricsOverlay() {
 
       {/* Discreet corner ghost Day / Night / Auto toggle — unobstructed lyrics center! */}
       <div
-        className="pointer-events-auto absolute bottom-3 right-5 inline-flex items-center gap-0.5 rounded-full border px-1 py-0.5 text-[10px] font-medium tracking-wider uppercase backdrop-blur-md opacity-25 transition-opacity duration-300 hover:opacity-95 focus-within:opacity-95"
+        className="pointer-events-auto absolute bottom-3 right-5 inline-flex items-center gap-0.5 rounded-full border px-1 py-0.5 text-[10px] font-medium tracking-wider uppercase backdrop-blur-md opacity-65 transition-opacity duration-300 hover:opacity-95 focus-within:opacity-95"
         style={{
           borderColor: isDay ? 'rgba(18, 41, 56, 0.2)' : 'rgba(255, 255, 255, 0.16)',
           backgroundColor: isDay ? 'rgba(235, 244, 249, 0.56)' : 'rgba(5, 16, 34, 0.50)',

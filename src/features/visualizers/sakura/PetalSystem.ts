@@ -181,6 +181,9 @@ export class PetalSystem {
   private cooldown = 0;
   private accent = 0;
   private time = 0;
+  private readonly regular: number;
+  private burst = 0;
+  private lastBloom = 0;
 
   constructor(
     lanternPos: [number, number, number],
@@ -193,7 +196,8 @@ export class PetalSystem {
 
     this.petalTexture = createSinglePetalTexture();
     const density = THREE.MathUtils.clamp(particleDensity, 0.4, 1.4);
-    const fallingCount = Math.round((lowPerformance ? 110 : 220) * density);
+    this.regular = Math.round((lowPerformance ? 110 : 220) * density);
+    const fallingCount = this.regular * 4;
     const floatingCount = Math.round((lowPerformance ? 68 : 155) * density);
 
     // 1. Falling 3D cupped petals (100% GPU-animated)
@@ -210,15 +214,29 @@ export class PetalSystem {
       const speed = 0.34 + this.rng() * 0.39;
       params.set([speed, size, phase, 0.55 + this.rng() * 0.78], i * 4);
       const fraction = this.rng();
-      spawns.set([blossoms[offset] + fraction * 3.2,
-        blossoms[offset+1] * (1 - fraction), blossoms[offset+2] + fraction * 1.85], i * 3);
-      this.birthHeights[i] = blossoms[offset+1];
+      spawns.set(
+        [
+          blossoms[offset] + fraction * 3.2,
+          blossoms[offset + 1] * (1 - fraction),
+          blossoms[offset + 2] + fraction * 1.85,
+        ],
+        i * 3
+      );
+      this.birthHeights[i] = blossoms[offset + 1];
       rots[i * 3] = (this.rng() - 0.5) * 2.2;
       rots[i * 3 + 1] = (this.rng() - 0.5) * 2.0;
       rots[i * 3 + 2] = (this.rng() - 0.5) * 2.6;
     }
-    this.fallingGeo.setAttribute('aSpawn', new THREE.InstancedBufferAttribute(spawns, 3).setUsage(THREE.DynamicDrawUsage));
-    this.fallingGeo.setAttribute('aOpacity', new THREE.InstancedBufferAttribute(new Float32Array(fallingCount), 1).setUsage(THREE.DynamicDrawUsage));
+    this.fallingGeo.setAttribute(
+      'aSpawn',
+      new THREE.InstancedBufferAttribute(spawns, 3).setUsage(THREE.DynamicDrawUsage)
+    );
+    this.fallingGeo.setAttribute(
+      'aOpacity',
+      new THREE.InstancedBufferAttribute(new Float32Array(fallingCount), 1).setUsage(
+        THREE.DynamicDrawUsage
+      )
+    );
     this.fallingGeo.setAttribute('aParams', new THREE.InstancedBufferAttribute(params, 4));
     this.fallingGeo.setAttribute('aRot', new THREE.InstancedBufferAttribute(rots, 3));
 
@@ -313,9 +331,16 @@ export class PetalSystem {
 
     // Keep four events shared with the lake shader. Trigger only at actual impacts.
     this.rippleSlots = Array.from({ length: 4 }, () => ({
-      vec: new THREE.Vector4(0, 0, 2, 0), duration: 2.8
+      vec: new THREE.Vector4(0, 0, 2, 0),
+      duration: 2.8,
     }));
     this.ripples = this.rippleSlots.map((s) => s.vec);
+  }
+
+  public splash(x: number, z: number, strength = 1) {
+    const slot = this.rippleSlots.reduce((a, b) => (a.vec.z > b.vec.z ? a : b));
+    slot.vec.set(x, z, 0.001, strength);
+    slot.duration = 1.64;
   }
 
   public triggerRipple(): void {
@@ -329,19 +354,28 @@ export class PetalSystem {
     const alpha = this.fallingGeo.getAttribute('aOpacity') as THREE.InstancedBufferAttribute;
     this.accent = Math.max(0, this.accent - dt * 0.7);
     this.cooldown -= dt;
-    for (let i = 0; i < pos.count; i++) {
-      const speed = params.getX(i), phase = params.getZ(i), glide = params.getW(i);
+    const release = this.burst === 1;
+    this.fallingMesh.count = this.burst > 0 ? pos.count : this.regular;
+    for (let i = 0; i < this.fallingMesh.count; i++) {
+      if (release && i >= this.regular) {
+        const k = Math.floor(this.rng() * (this.blossoms.length / 12)) * 12;
+        pos.setXYZ(i, this.blossoms[k], this.blossoms[k + 1], this.blossoms[k + 2]);
+        this.birthHeights[i] = this.blossoms[k + 1];
+      }
+      const speed = params.getX(i),
+        phase = params.getZ(i),
+        glide = params.getW(i);
       const t = this.time;
       const sway = Math.sin(t * (1.65 + glide) + phase);
-      const drift = (0.31 + 0.26 * gust) * glide;
+      const drift = (0.31 + 0.26 * gust + (i >= this.regular ? this.burst * 0.84 : 0)) * glide;
       let x = pos.getX(i) + dt * (dirX * drift + sway * 0.34);
-      let z = pos.getZ(i) + dt * (dirZ * drift + Math.cos(1.43*t + phase) * 0.28);
+      let z = pos.getZ(i) + dt * (dirZ * drift + Math.cos(1.43 * t + phase) * 0.28);
       const oldY = pos.getY(i);
       let y = oldY - dt * speed * (0.92 + 0.26 * sway);
-      if (oldY > 0 && y <= 0 && this.cooldown <= 0 && Math.hypot(x/4.25,z/3.05) > 1.0) {
+      if (oldY > 0 && y <= 0 && this.cooldown <= 0 && Math.hypot(x / 4.25, z / 3.05) > 1.0) {
         const slot = this.rippleSlots.find((s) => s.vec.z >= 1);
         if (slot) {
-          slot.vec.set(x,z,0.001,0.42 + 0.18 * glide + this.accent * 0.19);
+          slot.vec.set(x, z, 0.001, 0.42 + 0.18 * glide + this.accent * 0.19);
           slot.duration = 2.35 + glide * 0.47;
           this.cooldown = 0.64;
           this.accent = 0;
@@ -349,11 +383,20 @@ export class PetalSystem {
       }
       if (y < -0.33) {
         const k = Math.floor(this.rng() * (this.blossoms.length / 12)) * 12;
-        x=this.blossoms[k]; y=this.blossoms[k+1]; z=this.blossoms[k+2];
+        x = this.blossoms[k];
+        y = this.blossoms[k + 1];
+        z = this.blossoms[k + 2];
         this.birthHeights[i] = y;
       }
-      pos.setXYZ(i,x,y,z);
-      alpha.setX(i, Math.min(1, Math.max(0,(this.birthHeights[i]-y)*4), Math.max(0,(y+0.04)*17)));
+      pos.setXYZ(i, x, y, z);
+      alpha.setX(
+        i,
+        Math.min(
+          i < this.regular ? 1 : this.burst * 3,
+          Math.max(0, (this.birthHeights[i] - y) * 4),
+          Math.max(0, (y + 0.04) * 17)
+        )
+      );
     }
     pos.needsUpdate = true;
     alpha.needsUpdate = true;
@@ -371,7 +414,8 @@ export class PetalSystem {
     lanternColor: THREE.Color,
     lanternIntensity: number,
     audioSpeedBoost = 0,
-    audioShimmer = 0
+    audioShimmer = 0,
+    bloom = 0
   ): void {
     const clampedDt = Math.min(0.05, Math.max(0, dt));
     this.time += clampedDt * (reducedMotion ? 0.18 : 1) * (1 + audioSpeedBoost);
@@ -383,8 +427,12 @@ export class PetalSystem {
         slot.vec.z += (clampedDt * motionScale) / slot.duration;
       }
     }
+    if (bloom > 0.9 && this.lastBloom < 0.9 && !reducedMotion) this.burst = 1;
+    this.lastBloom = bloom;
+    if (reducedMotion) this.burst = 0;
     this.advect(clampedDt * motionScale * (1 + audioSpeedBoost), windDirX, windDirZ, windStrength);
 
+    this.burst = Math.max(0, this.burst - clampedDt / 8);
     const fu = this.fallingMat.uniforms;
     fu.uTime.value = this.time;
     (fu.uWindDir.value as THREE.Vector2).set(windDirX, windDirZ);

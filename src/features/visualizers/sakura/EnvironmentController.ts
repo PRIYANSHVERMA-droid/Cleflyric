@@ -17,6 +17,11 @@ import { FogSystem } from './FogSystem';
 import { LanternSystem } from './LanternSystem';
 import { PetalSystem } from './PetalSystem';
 import { WaterSystem } from './WaterSystem';
+import { Festival } from './Festival';
+import { CameraRig } from './CameraRig';
+import { Wildlife } from './Wildlife';
+import { Weather } from './Weather';
+import { settings, interaction } from './SakuraSettings';
 import { WindSystem } from './WindSystem';
 
 export interface FramedCameraPose {
@@ -101,6 +106,11 @@ export class EnvironmentController {
   public readonly petalSystem: PetalSystem;
   public readonly waterSystem: WaterSystem;
 
+  private readonly shoreDetails: THREE.Object3D[];
+  readonly festival: Festival;
+  readonly wildlife: Wildlife;
+  readonly weather: Weather;
+  readonly cameraRig = new CameraRig();
   private readonly mixers: THREE.AnimationMixer[] = [];
   private readonly tmpColor = new THREE.Color();
   private readonly tmpKeyDir = new THREE.Vector3();
@@ -114,6 +124,12 @@ export class EnvironmentController {
     isWebGL2: boolean,
     particleDensity: number
   ) {
+    this.shoreDetails = assets.village.children.filter((o) =>
+      ['Skiff', 'Oar', 'Rails', 'Local', 'Cabins', 'Cliff', 'Falls'].includes(o.name)
+    );
+    this.festival = new Festival(lowPerformance);
+    this.wildlife = new Wildlife(lowPerformance);
+    this.weather = new Weather(lowPerformance);
     this.audioSystem = new AudioReactiveSystem();
     this.windSystem = new WindSystem();
     this.lanternSystem = new LanternSystem(assets.metadata.lanternLightPos);
@@ -181,7 +197,12 @@ export class EnvironmentController {
     // Sky & atmospheric horizon fog
     lerpColor(skyMaterial.uniforms.uZenith.value, DAY_LIGHTING.skyZenith, NIGHT_LIGHTING.skyZenith, m);
     lerpColor(skyMaterial.uniforms.uMid.value, DAY_LIGHTING.skyMid, NIGHT_LIGHTING.skyMid, m);
-    lerpColor(skyMaterial.uniforms.uHorizon.value, DAY_LIGHTING.skyHorizon, NIGHT_LIGHTING.skyHorizon, m);
+    lerpColor(
+      skyMaterial.uniforms.uHorizon.value,
+      DAY_LIGHTING.skyHorizon,
+      NIGHT_LIGHTING.skyHorizon,
+      m
+    );
     skyMaterial.uniforms.uNightMix.value = m;
 
     lerpColor(fog.color, DAY_LIGHTING.fogColor, NIGHT_LIGHTING.fogColor, m);
@@ -201,6 +222,70 @@ export class EnvironmentController {
       trackId,
     });
 
+    const opt = settings();
+    this.cameraRig.update(
+      dt,
+      camera,
+      computeResponsiveCamera(assets.metadata.cameras.wide, camera.aspect),
+      audio,
+      reducedMotion
+    );
+    this.weather.update(dt, m, reducedMotion, audio);
+    const { rain, mist, t } = this.weather.u;
+    const storm = interaction.event === 'Petal storm' && !reducedMotion;
+    this.festival.update(dt, m, audio, reducedMotion, this.petalSystem);
+    this.wildlife.group.visible = opt.wildlife;
+    this.wildlife.update(dt, m, rain.value + this.weather.u.snow.value, reducedMotion, audio);
+    assets.village.visible = opt.village;
+    for (const part of this.shoreDetails) {
+      part.visible = opt.lakeside;
+      if (!part.visible) continue;
+      const elapsed = t.value;
+      if (part.name === 'Local' || part.name === 'Cabins') {
+        part.position.x = reducedMotion ? -25 : ((elapsed * 3 + 27) % 239) - 68;
+        part.visible = part.position.x < 55;
+        if (part.name === 'Cabins') {
+          const glass = (part as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material;
+          glass.emissive.set('#ffad5a');
+          glass.emissiveIntensity = 0.66 * m;
+        }
+      }
+      if (part.name === 'Skiff' || part.name === 'Oar') {
+        part.position.set(
+          -8.4 + 0.66 * Math.sin(elapsed * 0.11),
+          0.012 + 0.015 * Math.cos(elapsed * 0.78),
+          1.1
+        );
+        part.rotation.set(
+          0.039 * Math.sin(elapsed),
+          -0.41 + 0.091 * Math.sin(elapsed * 0.12),
+          0.014 * Math.cos(elapsed * 0.74)
+        );
+      }
+      if (part.name === 'Falls') {
+        part.position.y = -0.18 + 0.053 * Math.sin(elapsed * 6);
+        (part as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material.opacity =
+          0.42 + 0.07 * Math.sin(5 * elapsed);
+      }
+    }
+    if (assets.windows) {
+      assets.windows.emissive.set('#ffad54');
+      assets.windows.emissiveIntensity = m * (0.29 + audio.lanternBoost * 0.55);
+    }
+    const sky = skyMaterial.uniforms;
+    sky.uClock.value = t.value;
+    sky.uMoonPhase.value = opt.moon;
+    sky.uClouds.value = rain.value + 0.3 * mist.value;
+    sky.uAurora.value = opt.preset === 'Celestial Lake' ? 1 : opt.preset === 'Dreamscape' ? 0.55 : 0;
+    if (opt.preset === 'Golden Memories') {
+      sky.uHorizon.value.lerp(this.tmpColor.set('#ffd29e'), 1 - m);
+      sky.uMid.value.lerp(this.tmpColor.set('#e7ac92'), 1 - m);
+    }
+    if (opt.preset === 'Dreamscape') sky.uMid.value.set('#4a3568');
+    fog.density += mist.value * 0.009;
+    this.waterSystem.material.uniforms.uFish.value = opt.wildlife ? 1 : 0;
+    this.waterSystem.material.uniforms.uRain.value = rain.value;
+    this.waterSystem.material.uniforms.uMoonStrength.value = 0.08 + 0.92 * opt.moon;
     // Primary lights
     if (hemiLight) {
       lerpColor(hemiLight.color, DAY_LIGHTING.hemiSky, NIGHT_LIGHTING.hemiSky, m);
@@ -218,12 +303,13 @@ export class EnvironmentController {
       lerpColor(keyLight.color, DAY_LIGHTING.keyColor, NIGHT_LIGHTING.keyColor, m);
       keyLight.intensity =
         THREE.MathUtils.lerp(DAY_LIGHTING.keyIntensity, NIGHT_LIGHTING.keyIntensity, m) *
-        (1 + audio.lightingBoost);
+        (1 + audio.lightingBoost) *
+        (1 - rain.value * 0.45);
     }
 
     if (rimLight) {
       lerpColor(rimLight.color, DAY_LIGHTING.rimColor, NIGHT_LIGHTING.rimColor, m);
-      rimLight.position.set(-12 + 9*m, 12 - 6*m, 14);
+      rimLight.position.set(-12 + 9 * m, 12 - 6 * m, 14);
       rimLight.intensity = THREE.MathUtils.lerp(
         DAY_LIGHTING.rimIntensity,
         NIGHT_LIGHTING.rimIntensity,
@@ -232,7 +318,16 @@ export class EnvironmentController {
     }
 
     // Environmental animation subsystems
-    const windState = this.windSystem.update(dt, reducedMotion, audio.windBoost);
+    interaction.gust *= Math.exp(-dt * 2.6);
+    interaction.lyric *= Math.exp(-dt * 1.6);
+    interaction.light *= Math.exp(-dt * 0.48);
+    const windState = this.windSystem.update(
+      dt,
+      reducedMotion,
+      audio.windBoost + 0.22 * rain.value + interaction.gust
+    );
+    windState.strength *= opt.wind;
+    this.windSystem.uniforms.uWindStrength.value = windState.strength;
     const lanternState = this.lanternSystem.update(
       dt,
       m,
@@ -241,7 +336,7 @@ export class EnvironmentController {
       DAY_LIGHTING.washiEmissive,
       NIGHT_LIGHTING.washiEmissive,
       reducedMotion,
-      audio.lanternBoost
+      audio.lanternBoost + interaction.light + (beatSync && isPlaying ? interaction.lyric : 0)
     );
 
     if (lanternLight) {
@@ -266,6 +361,15 @@ export class EnvironmentController {
       NIGHT_LIGHTING.blossomAmbientBottom,
       m
     );
+    if (opt.preset === 'Winter Sakura') {
+      bu.uKeyColor.value.multiply(this.tmpColor.set('#d2e5ff'));
+      bu.uAmbientTop.value.multiplyScalar(1.36);
+    }
+    if (opt.preset === 'Crimson Autumn') {
+      bu.uKeyColor.value.multiply(this.tmpColor.set('#ff9c51'));
+      bu.uFillColor.value.multiply(this.tmpColor.set('#ff8140'));
+      bu.uAmbientTop.value.multiply(this.tmpColor.set('#ff8742'));
+    }
     bu.uLanternIntensity.value = lanternState.lightIntensity;
     bu.uLanternColor.value.copy(lanternState.color);
     bu.uFogColor.value.copy(fog.color);
@@ -282,7 +386,8 @@ export class EnvironmentController {
       assets.metadata.lanternLightPos,
       lanternState.lightIntensity,
       DAY_SUN_DIR,
-      audio.atmosphereBoost
+      audio.atmosphereBoost,
+      mist.value
     );
 
     const syncLayer = (lh: LandscapeLayerHandle) => {
@@ -315,12 +420,13 @@ export class EnvironmentController {
       lanternState.color,
       lanternState.lightIntensity,
       audio.petalSpeedBoost,
-      audio.petalShimmer
+      audio.petalShimmer,
+      storm ? 1 : opt.storms ? audio.bloom : 0
     );
 
     // Hide petals & tiny shoreline sedges during planar reflection pass to cut triangle cost
     this.hideList.length = 0;
-    this.hideList.push(this.petalSystem.fallingMesh, this.petalSystem.floatingMesh);
+    this.hideList.push(this.weather.group, this.petalSystem.fallingMesh, this.petalSystem.floatingMesh);
     if (sedgeMesh) this.hideList.push(sedgeMesh);
 
     lerpColor(this.tmpColor, DAY_LIGHTING.waterDeep, NIGHT_LIGHTING.waterDeep, m);
@@ -365,6 +471,9 @@ export class EnvironmentController {
       mixer.uncacheRoot(mixer.getRoot());
     }
     this.mixers.length = 0;
+    this.festival.dispose();
+    this.wildlife.dispose();
+    this.weather.dispose();
     this.waterSystem.dispose();
     this.lanternSystem.dispose();
     this.fogSystem.dispose();

@@ -80,7 +80,7 @@ export class LanternSystem {
       Math.sin(t * 11.7 + 2.1) * 0.18 +
       Math.sin(t * 17.3 + 4.0) * 0.12;
     const amp = reducedMotion ? 0.01 : 0.065;
-    const mod = (1.0 + rawFlicker * amp) * (1.0 + Math.min(0.12, Math.max(0, audioWarmthBoost)));
+    const mod = (1.0 + rawFlicker * amp) * (1.0 + Math.min(0.85, Math.max(0, audioWarmthBoost)));
     const tempT = THREE.MathUtils.clamp(0.5 + rawFlicker * 0.45, 0, 1);
 
     const baseLight = THREE.MathUtils.lerp(dayLightIntensity, nightLightIntensity, nightMix);

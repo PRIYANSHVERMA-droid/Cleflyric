@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { bindSakuraInput } from './SakuraInput';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SakuraTimeMode } from '@/types/cleflyric';
@@ -439,6 +440,10 @@ export function SakuraEnvironment({
     window.__sakuraPhase1Loaded = true;
   }, [assets, handles, lowPerformance]);
 
+  useEffect(()=>{
+    if(handles) return bindSakuraInput(gl.domElement,camera,scene,handles.controller);
+  },[gl,camera,scene,handles]);
+
   // Responsive camera matching Stillwater wide reflection framing
   useEffect(() => {
     if (!assets) return;
@@ -560,6 +565,7 @@ export function SakuraEnvironment({
       <primitive object={assets.treeWood} name="TreeWood_GLB" />
       <primitive object={assets.shorePetals} name="PetalsOnShore" />
       <primitive object={assets.island} name="Island_GLB" />
+      <primitive object={assets.village} />
       <primitive object={assets.lantern} name="Lantern_GLB" />
       <primitive object={assets.water} name="Water_GLB" />
 
@@ -601,6 +607,9 @@ export function SakuraEnvironment({
 
       {/* Subtle warm firebox halo, drifting valley mist, and GPU cherry blossom petals */}
       <primitive object={handles.controller.lanternSystem.haloSprite} />
+      <primitive object={handles.controller.festival.group} />
+      <primitive object={handles.controller.wildlife.group} />
+      <primitive object={handles.controller.weather.group} />
       <primitive object={handles.controller.fogSystem.group} />
       <primitive object={handles.controller.petalSystem.group} />
     </group>

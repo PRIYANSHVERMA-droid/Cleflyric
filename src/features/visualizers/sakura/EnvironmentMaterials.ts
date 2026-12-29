@@ -581,6 +581,10 @@ const MOUNTAIN_FRAG = /* glsl */ `
     rockAlbedo = mix(rockAlbedo, cRock, smoothstep(0.56, 0.80, geo + (1.0 - N.y) * 0.22));
     rockAlbedo *= mix(0.72, 1.24, ridgeDetail) * mix(0.88, 1.12, crag);
 
+    // Accumulation follows altitude, local slope and the existing rock noise.
+    float snowLine = vWorldPos.y + (ridgeDetail-.5)*24. + (crag-.5)*9.;
+    float frost = smoothstep(49.,72.,snowLine) * smoothstep(-.07,.71,N.y+.2);
+    rockAlbedo = mix(rockAlbedo, vec3(.84,.87,.91), frost);
     // Restrained moonlight at night (deep midnight indigo silhouettes) vs soft spring sun by day
     float ndl = max(0.0, dot(N, L) * 0.72 + 0.28);
     float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);

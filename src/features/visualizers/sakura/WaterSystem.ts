@@ -48,7 +48,7 @@ const WATER_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uMotionScale;
   uniform float uAudioBass;
-  uniform float uNightMix;
+  uniform float uNightMix, uRain, uMoonStrength, uFish;
   uniform vec3 uKeyDir;
   uniform vec3 uKeyColor;
   uniform vec3 uSkyHorizon;
@@ -164,6 +164,19 @@ const WATER_FRAG = /* glsl */ `
       }
     }
 
+    if (uRain>.012 && camDist<44.) {
+      vec2 grid=vWorldPos.xz*2.6;
+      vec2 id=floor(grid);
+      float seed=fract(sin(dot(id,vec2(47.2,93.1)))*1735.);
+      float age=fract(t*1.65+seed*15.);
+      vec2 delta=fract(grid)-.5+.24*(vec2(seed,fract(seed*47.))-.5);
+      float r=length(delta);
+      float d=r-age*.39;
+      float ring=exp(-d*d*580.)*(1.-age)*uRain*shoreCalm*(1.-smoothstep(8.,44.,camDist));
+      N.xz+=delta/max(r,.012)*ring*cos(d*63.)*.065;
+      N=normalize(N);
+      rippleGlint+=ring*.7;
+    }
     // Schlick Fresnel
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float fresnel = 0.0204 + 0.9796 * pow(1.0 - ndv, 5.0);
@@ -199,6 +212,30 @@ const WATER_FRAG = /* glsl */ `
     vec3 deepCol = uDeepColor * mix(0.92, 1.08, vWaveH * 14.0 + 0.5);
     vec3 waterBody = mix(shallowCol, deepCol, depthFactor);
 
+    // Three shallow-water koi. Trace the refracted surface ray down to each
+    // swimming depth, in a moving tangent frame along an elliptical path.
+    if (uFish>.5 && abs(vWorldPos.x)<10. && abs(vWorldPos.z)<11. && depth>.26) {
+      for(int i=0;i<3;i++){
+        float j=float(i), a=t*(.106-.009*j)+.69+j*.31;
+        vec2 axes=vec2(6.7+j,5.4+.93*j);
+        vec2 centre=axes*vec2(cos(a),sin(a));
+        float sub=.19+.056*j+.055*sin(t*.86+j);
+        vec2 offset=vWorldPos.xz+ray.xz*sub/max(.15,-ray.y)-centre;
+        if(dot(offset,offset)>.57) continue;
+        vec2 forward=normalize(axes*vec2(-sin(a),cos(a)));
+        vec2 p=vec2(dot(offset,forward),dot(offset,vec2(-forward.y,forward.x)));
+        p.y+=sin(t*6.+6.*p.x+j)*.097*max(.0,.25-p.x);
+        float body=length((p-vec2(.05,0.))/vec2(.425,.11+.094*p.x));
+        float tail=length((p+vec2(.419,0.))/vec2(.144,max(.023,.073-.56*(p.x+.45))));
+        float fins=length((vec2(p.x,abs(p.y))-vec2(.12,.112))/vec2(.102,.072));
+        float mask=1.-smoothstep(.84,1.11,min(body,min(fins,tail)));
+        float spots=smoothstep(.42,.59,vnoise(p*9.+j*2.));
+        vec3 scales=mix(vec3(.85,.64,.42), vec3(.95,.12,.024),spots);
+        if(i==1)scales=mix(vec3(.052,.055,.063),vec3(.91,.52,.15),spots);
+        float visibility=mask*mix(.75,.19,uNightMix)*exp(-2.6*sub)*(1.-.5*uRain);
+        waterBody=mix(waterBody,scales,visibility*(.9-.46*smoothstep(.28,1.,body)));
+      }
+    }
     // Combine water body & planar Fresnel reflection
     float reflStrength = clamp(fresnel * mix(0.90, 0.95, uNightMix), 0.16, 0.94);
     vec3 col = mix(waterBody, reflCol, reflStrength);
@@ -216,7 +253,7 @@ const WATER_FRAG = /* glsl */ `
     vec3 Hmoon = normalize(moonDir + V);
     float moonSpecTight = pow(max(0.0, dot(N, Hmoon)), 470.0);
     float moonSpecBroad = pow(max(0.0, dot(N, Hmoon)), 34.0);
-    col += vec3(0.84, 0.91, 1.0) * (moonSpecTight * 0.31 + moonSpecBroad * 0.018) * uNightMix;
+    col += vec3(0.84, 0.91, 1.0) * (moonSpecTight * 0.31 + moonSpecBroad * 0.018) * uNightMix * uMoonStrength * (1.-uRain*.8);
 
     // Day soft spring directional sheen
     vec3 Hsun = normalize(normalize(uKeyDir) + V);
@@ -227,9 +264,9 @@ const WATER_FRAG = /* glsl */ `
     vec2 dLantern = vWorldPos.xz - uLanternPos.xz;
     float inFront = smoothstep(-1.5, 1.5, dLantern.y);
     float colWidth = mix(0.115, 0.38, clamp(dLantern.y / 10.0, 0.0, 1.0));
-    float axis = dLantern.x + (cameraPosition.x - uLanternPos.x) * dLantern.y / max(1.0, cameraPosition.z - uLanternPos.z);
+    float axis = dLantern.x - (cameraPosition.x - uLanternPos.x) * dLantern.y / max(1.0, cameraPosition.z - uLanternPos.z);
     float lateral = (axis + N.x * 3.0) / colWidth;
-    float ribbon = exp(-lateral * lateral) * exp(-max(0.0, dLantern.y) * 0.265) * inFront;
+    float ribbon = exp(-lateral * lateral) * exp(-max(0.0, dLantern.y) * 0.265) * inFront * (1.-smoothstep(.15,.4,V.y));
     float rippleBreak = mix(0.58, 1.48, clamp(0.5 + (N.z * 9.0) + (fbm2(vec2(dLantern.x * 1.4, dLantern.y * 0.9 - t * 0.6)) - 0.5) * 0.9, 0.0, 1.0));
     col += uLanternColor * ribbon * rippleBreak * uLanternIntensity * uNightMix * 0.070;
 
@@ -318,7 +355,7 @@ export class WaterSystem {
         uTime: { value: 0 },
         uMotionScale: { value: 1.0 },
         uAudioBass: { value: 0.0 },
-        uNightMix: { value: 1.0 },
+        uNightMix: { value: 1.0 }, uRain:{value:0}, uMoonStrength:{value:1}, uFish:{value:1},
         uKeyDir: { value: new THREE.Vector3(0.45, 0.55, -0.65).normalize() },
         uKeyColor: { value: new THREE.Color('#bfd6f6') },
         uSkyHorizon: { value: new THREE.Color('#0c1e3b') },

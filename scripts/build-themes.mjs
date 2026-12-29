@@ -350,13 +350,13 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'sakura',
-    version: '6.1.0',
+    version: '7.0.0',
     label: 'Cherry Blossom',
     shortLabel: 'Sakura',
     title: 'CHERRY BLOSSOM',
     subtitle: 'Audio-Reactive 3D Stillwater Scene, Planar-Reflection Lake & Falling Petals',
     description:
-      'A cherry tree on a rocky island in spring. Switch between moonlight and morning mist as petals fall from the canopy onto the lake. Music gently changes the breeze, light and reflections.',
+      'A cherry tree reflected in a mountain lake. Follow the beat through drifting petals, rainfall and lantern light, or choose a quiet view from ten camera angles.',
     tags: ['3D GLB Scene', 'Planar Water', 'Music Reactive'],
     tintClass: 'from-pink-400/24 via-sky-500/14 to-amber-300/10',
     iconName: 'Flower2',
@@ -377,6 +377,7 @@ const DOWNLOADABLE_THEMES = [
       'sakura/glb/crown.bin',
       'sakura/glb/shore.bin',
       'sakura/glb/shore_petals.glb',
+      'sakura/glb/architecture.glb',
       'sakura/glb/lantern.glb',
       'sakura/glb/water.glb',
       'sakura/glb/ridges.glb',

@@ -103,7 +103,7 @@ export const SKY_DOME_FRAG = /* glsl */ `
   uniform vec3 uHorizon;
   uniform vec3 uMoonDir;
   uniform vec3 uSunDir;
-  uniform float uNightMix;
+  uniform float uNightMix, uClock, uMoonPhase, uClouds, uAurora;
   varying vec3 vDir;
 
   float hash21(vec2 p) {
@@ -150,8 +150,8 @@ export const SKY_DOME_FRAG = /* glsl */ `
     float moonGlowTight = pow(mPos, 395.0) * 0.24;
     float moonGlowSoft = pow(mPos, 43.0) * 0.086;
     vec2 highCloud = dir.xz / max(0.14, dir.y + 0.21);
-    float veil = smoothstep(0.32, 0.77, fbm2(highCloud * vec2(1.7, 4.8)));
-    col += vec3(0.35, 0.56, 0.93) * (moonGlowTight + moonGlowSoft + 0.016 * veil) * uNightMix;
+    float veil = smoothstep(0.32, 0.77, fbm2(highCloud * vec2(1.7, 4.8)+vec2(uClock*.009,0.)));
+    col += vec3(0.35, 0.56, 0.93) * ((moonGlowTight + moonGlowSoft)*(.08+.92*uMoonPhase) + 0.036 * veil) * uNightMix;
 
     // Sparse delicate starfield dimmed naturally around horizon and moon aura
     float horizonMask = smoothstep(0.06, 0.34, dir.y);
@@ -181,7 +181,9 @@ export const SKY_DOME_FRAG = /* glsl */ `
       float albedo = mix(0.46, 1.0, smoothstep(0.36, 0.66, mare * 0.72 + detail * 0.28));
       vec3 moonCol = mix(vec3(0.56, 0.66, 0.82), vec3(0.92, 0.95, 1.0), albedo);
       moonCol *= mix(0.72, 1.0, limb) * 1.86;
-      col = mix(col, moonCol, moonDisc * uNightMix);
+      float phase=(1.-uMoonPhase)*3.141593;
+      float sunlit=smoothstep(-.028,.028,limb*cos(phase)+mUv.x*sin(phase));
+      col = mix(col, mix(col*.84,moonCol,sunlit), moonDisc * uNightMix);
     }
 
     // Gentle misty Japanese spring clouds & warm horizon diffusion during day
@@ -201,6 +203,14 @@ export const SKY_DOME_FRAG = /* glsl */ `
       col += sunWash * dayMix;
     }
 
+    if(uAurora>.01){
+      float x=dir.x*9.+uClock*.045;
+      float y=dir.y-.21-.04*sin(x)-.023*sin(x*2.8);
+      float curtain=exp(-abs(y)*18.)*(.32+.68*vnoise(vec2(x*16.,uClock*.23)));
+      col+=mix(vec3(.03,.44,.28),vec3(.27,.09,.42),smoothstep(-.02,.07,y))*curtain*uAurora*uNightMix;
+    }
+    col = mix(col,mix(vec3(.31,.39,.45),vec3(.011,.026,.058),uNightMix)*(.62+.65*veil),
+      clamp(uClouds*(.46+.48*veil),0.,.94));
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -217,7 +227,7 @@ export function createSkyDomeMaterial(): THREE.ShaderMaterial {
       uHorizon: { value: NIGHT_LIGHTING.skyHorizon.clone() },
       uMoonDir: { value: NIGHT_MOON_DIR.clone() },
       uSunDir: { value: DAY_SUN_DIR.clone() },
-      uNightMix: { value: 1.0 },
+      uNightMix: { value: 1.0 }, uClock:{value:0}, uMoonPhase:{value:1}, uClouds:{value:0}, uAurora:{value:0},
     },
     side: THREE.BackSide,
     depthWrite: false,
