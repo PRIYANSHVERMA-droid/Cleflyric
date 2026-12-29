@@ -1,169 +1,227 @@
-<h1 align="center"><img src="docs/media/cleflyric.svg" alt="CLEFLYRIC" width="100%"></h1>
+<h1 align="center"><img src="docs/media/cleflyric.svg" width="100%" alt="CLEFLYRIC — Your music. Your visual universe."></h1>
 
 <p align="center">
-  <strong>A desktop music visualizer for Spotify and YouTube Music.</strong><br>
-  Follow the lyrics across a galaxy, fly through a neon tunnel, or fill your screen with the colors of the album cover.
+  <strong>Synced lyrics and real-time visuals for Spotify and YouTube Music.</strong><br>
+  A free, open-source desktop app for Windows, macOS, and Linux.
 </p>
 
 <p align="center">
-  <a href="#get-started"><strong>Get started</strong></a> &nbsp;·&nbsp;
-  <a href="https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases">Releases</a> &nbsp;·&nbsp;
-  <a href="#visualizers">Visualizers</a> &nbsp;·&nbsp;
-  <a href="docs/media/cleflyric-demo.gif">Watch the demo</a> &nbsp;·&nbsp;
-  <a href="#shortcuts">Shortcuts</a>
+  <a href="#get-started"><img src="docs/media/start.svg" width="145" alt="Get started"></a>
+  &nbsp;
+  <a href="docs/media/cleflyric-demo.gif"><img src="docs/media/demo.svg" width="145" alt="Watch the animated demo"></a>
 </p>
 
-![Star draws a constellation between lyric lines as Last Train Home plays in CLEFLYRIC.](docs/media/star-galaxy.png)
+![Sakura in fullscreen. Lyrics light up beneath a flowering cherry tree reflected in a moonlit lake.](docs/media/sakura.jpg)
 
-<p align="center"><sub><kbd>5</kbd> &nbsp; <b>Star</b> &nbsp; · &nbsp; “Last Train Home” by Mira Vale &nbsp; · &nbsp; Fictional track and lyrics for the screenshots</sub></p>
+<p align="center">
+  <sub><strong>Sakura</strong> &nbsp;·&nbsp; Night scene &nbsp;·&nbsp; Free in the <a href="#theme-store">Theme Store</a></sub>
+</p>
+
+<p align="center">
+  <a href="#six-built-in-scenes">Scenes</a> ·
+  <a href="#theme-store">Themes</a> ·
+  <a href="#shortcuts">Shortcuts</a> ·
+  <a href="#build-and-contribute">Build</a> ·
+  <a href="https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases">Releases</a>
+</p>
 
 ## Get started
 
-CLEFLYRIC is completely free — both the base app and all Theme Store packs cost nothing. It runs alongside your music player: start a song in Spotify or YouTube Music, then open **Now Playing** in CLEFLYRIC. Press <kbd>5</kbd> for the scene above and <kbd>F</kbd> to go fullscreen.
+Keep playing music in your usual app. CLEFLYRIC picks up the song, uses the cover art to set the colors, and follows each line as you listen. **The app and all 19 theme packs are free.**
 
-Check [GitHub Releases](https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases) for an app version such as `v1.0.0`. Choose the file for your system under **Assets**. Releases named `themes-v*` contain optional visualizers. If no installer is listed, [run from source](#run-from-source).
+### 1. Open CLEFLYRIC
 
-| System | Package to look for | Music sources |
-| --- | --- | --- |
-| Windows x64 | `.exe` setup wizard | Spotify, YouTube Music |
-| macOS · Apple Silicon or Intel | `.dmg` or `.zip` for arm64 or x64 | Spotify, YouTube Music |
-| Linux x64 | `.AppImage` or `.deb` | Spotify |
+[GitHub Releases](https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases) currently offers theme packs only. To run the desktop app from source, install Node.js 20 or newer with npm.
 
-### Connect your music
+Clone [the repository](https://github.com/PRIYANSHVERMA-droid/Cleflyric) or choose **Code → Download ZIP** and extract it. Open a terminal in the folder containing `package.json` and run both commands.
 
-Choose **Get Started** on first launch. You can return to **Settings → Setup Guide** at any time.
+```sh
+npm ci
+npm run dev
+```
 
-**YouTube Music** · Windows and macOS  
-Play a song in your browser or the installed web app. Select **YouTube Music → Connect System Media Sync**. CLEFLYRIC reads the track information from your operating system, so you stay signed in through your browser.
+Use the Electron window that opens. It handles the connection to your music player.
 
-**Spotify** · All platforms *(requires Spotify Premium)*
+### 2. Choose your player
 
-CLEFLYRIC itself is 100% free and does not charge anything, but **Spotify’s API requires an active Spotify Premium account** — free accounts can create a Developer Client ID, but it will not work with CLEFLYRIC without Premium. **This is a restriction enforced by Spotify on their side, not by CLEFLYRIC.** *(On Windows and macOS, YouTube Music System Media Sync works without Spotify Premium.)*
+Select **Get Started** on first launch. You can reopen the guide through **Settings → Setup Guide**.
 
-1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
-2. In CLEFLYRIC, select **Spotify** and copy the redirect URI into your Spotify app settings. The default is `http://127.0.0.1:43821/callback`.
-3. Paste your **Client ID** into CLEFLYRIC and choose **Authorize with Spotify**. You don’t need a client secret.
-4. Start playback on an active Spotify device.
+**YouTube Music** &nbsp;·&nbsp; Windows and macOS
+
+Play a song in your browser or the YouTube Music web app. Select **YouTube Music → Connect System Media Sync**. CLEFLYRIC reads the current track from your operating system. You stay signed in through your browser.
+
+**Spotify** &nbsp;·&nbsp; Windows, macOS, and Linux
+
+You can create a Client ID with a free account. Spotify requires an active **Spotify Premium** subscription to use it with CLEFLYRIC.
 
 <details>
-<summary>See the Spotify setup screen</summary>
+<summary><strong>Connect Spotify</strong> · Client ID, redirect URI, and setup screenshot</summary>
 
-![Spotify setup with the redirect URI, Copy button, Client ID field, and authorization button.](docs/media/spotify-setup.png)
+1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+2. Select **Spotify** in CLEFLYRIC. Copy the redirect URI into your Spotify app settings and save it. The default is `http://127.0.0.1:43821/callback`.
+3. Paste the **Client ID** into CLEFLYRIC, select **Authorize with Spotify**, and approve the connection in your browser. You don’t need a client secret.
+4. Play a track on a Spotify device so CLEFLYRIC can pick it up.
+
+![The Spotify connection screen shows the redirect URI, Copy button, and Client ID field.](docs/media/spotify-setup.png)
 
 </details>
 
-## Visualizers
+### 3. Try it on the chorus
 
-All six scenes come with the app. Try the number keys during the same verse to see how each one treats the music.
+Open **Now Playing** and press <kbd>5</kbd>. The current line becomes a point in a constellation. Press <kbd>F</kbd> and leave the mouse still for three seconds to let the controls fade. To hear the chorus again, press <kbd>3</kbd> and click its first line.
+
+## Six built-in scenes
+
+All six screenshots show the same moment in *Last Train Home* by Mira Vale, a fictional track for this tour. Use the number keys to switch scenes while your song keeps playing.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/media/ambient-stage.png" alt="A floating album cover and scrolling lyrics against a blue and violet aurora.">
-      <br><kbd>1</kbd> <strong>Ambient</strong><br>
-      Keep the cover art and lyrics side by side.
+      <a href="docs/media/ambient-stage.png"><img src="docs/media/ambient-stage.png" alt="Floating album cover and a scrolling lyric panel against a violet aurora."></a><br>
+      <kbd>1</kbd> &nbsp;<strong>Ambient</strong><br>
+      Keep the cover art beside the words.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/media/party.png" alt="A neon tunnel with karaoke lyrics above the playback controls.">
-      <br><kbd>2</kbd> <strong>Party</strong><br>
-      Follow the beat through a neon tunnel.
+      <a href="docs/media/party.png"><img src="docs/media/party.png" alt="A neon tunnel with a karaoke line above the playback controls."></a><br>
+      <kbd>2</kbd> &nbsp;<strong>Party</strong><br>
+      Sing along as the tunnel lights pulse.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/media/universe.png" alt="A 3D player with album art, frequency meters, and a volume dial.">
-      <br><kbd>4</kbd> <strong>3D Universe</strong><br>
-      Scrub the track or turn the volume dial in 3D.
+      <a href="docs/media/lyrics-stage.png"><img src="docs/media/lyrics-stage.png" alt="Editorial lyrics with the current line highlighted and timing controls above."></a><br>
+      <kbd>3</kbd> &nbsp;<strong>Lyrics</strong><br>
+      Click a line to replay it.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/media/kinetic-flow.png" alt="Individual words moving forward against a close-up of the album cover.">
-      <br><kbd>6</kbd> <strong>Kinetic Flow</strong><br>
-      Watch the words come toward you one at a time.
+      <a href="docs/media/universe.png"><img src="docs/media/universe.png" alt="A 3D music player with frequency meters and a volume dial."></a><br>
+      <kbd>4</kbd> &nbsp;<strong>3D Universe</strong><br>
+      Drag the playhead or turn the volume dial.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/media/star-galaxy.png"><img src="docs/media/star-galaxy.png" alt="A constellation connects lyric lines against a spiral galaxy."></a><br>
+      <kbd>5</kbd> &nbsp;<strong>Star</strong><br>
+      Trace each verse across the night sky.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/media/kinetic-flow.png"><img src="docs/media/kinetic-flow.png" alt="Words moving toward the listener over a close-up of the album cover."></a><br>
+      <kbd>6</kbd> &nbsp;<strong>Kinetic Flow</strong><br>
+      Watch each word fly out of the artwork.
     </td>
   </tr>
 </table>
 
-### Follow the lyrics
+**A beat early or late?** Use the **−** and **+** controls in Lyrics to shift the timing in 50 ms steps, up to two seconds either way. CLEFLYRIC uses LRCLIB by default. Timing and click-to-seek depend on the song having synced lyrics.
 
-Press <kbd>3</kbd> for **Lyrics**. Click a timed line to jump back to it, or switch to **Constellation** to see the words spread across the sky. Press <kbd>5</kbd> for **Star** with the playback controls in view.
+## Theme Store
 
-![The Lyrics view highlights the current line and shows timing controls and the Editorial and Constellation options.](docs/media/lyrics-stage.png)
+Open **Visualizers → Theme Store**, choose **Download**, then **Use Theme**. Try **Sakura** for the lakeside scene at the top of this page, or see what happens when the same five words land on paper, in code, or on the periodic table.
 
-CLEFLYRIC looks up lyrics on LRCLIB by default. Some songs only have plain text or no match. If the words appear early or late, adjust **Settings → Lyric Sync** by up to two seconds in either direction.
-
-### Tune the scene
-
-- **React to live audio.** Under **Visualizers → Audio Reactivity Source**, choose **Microphone** or **Tab / System Audio** where available. **Beat Synth** works without capture permissions.
-- **Use a second screen.** In **Settings**, enable **Span Fullscreen Across All Monitors** and choose an **Ambient Edge Light** style. For slower hardware, try **Balanced** or **Low Power** under **Performance Mode**.
-- **Save a favorite look.** Adjust particle density, lock the album palette, and save a preset in **Visualizers**. Pin up to six themes to the top bar.
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/media/scrapbook.jpg"><img src="docs/media/scrapbook.jpg" alt="The words The city blinks behind us in cutout letters on a scrapbook page."></a><br>
+      <strong>Scrapbook</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/media/watercolor.jpg"><img src="docs/media/watercolor.jpg" alt="Handwritten lyrics over a bloom of pink and blue pigment."></a><br>
+      <strong>Watercolor</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/code-ide.jpg"><img src="docs/media/code-ide.jpg" alt="A code editor types the verse as Python while an oscilloscope runs below."></a><br>
+      <strong>Code Terminal</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/periodic-table.jpg"><img src="docs/media/periodic-table.jpg" alt="Element symbols light up inside the lyrics on a periodic table."></a><br>
+      <strong>Periodic Table</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/dj.jpg"><img src="docs/media/dj.jpg" alt="Two turntables with a central mixer, crossfader, and level meters."></a><br>
+      <strong>DJ Mode</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/nucleosynthesis.jpg"><img src="docs/media/nucleosynthesis.jpg" alt="An orbiting particle field surrounds the letters of the word city."></a><br>
+      <strong>Nucleosynthesis</strong>
+    </td>
+  </tr>
+</table>
 
 <details>
-<summary><strong>Theme Store</strong> · 19 optional packs, including 8 previews</summary>
+<summary><strong>All 19 packs</strong> · 11 regular releases and 8 previews</summary>
 
-Open **Visualizers → Theme Store**. When the catalog is available, choose **Download** on a pack, then **Use Theme**. The **Preview** filter shows packs still in development.
-
-![Theme Store with pack cards, filters, and preview labels.](docs/media/theme-store.png)
-
-| Category | Packs |
+| Collection | Themes |
 | --- | --- |
 | Scenery and artwork | Sakura, Watercolor, Scrapbook, Lyric Cover |
 | Typography | Particle Dissolve, Constellation Wave, Glyph Motion, Code Terminal |
-| Instruments and science | DJ Mode, Periodic Table, Nucleosynthesis |
+| Mixing and science | DJ Mode, Periodic Table, Nucleosynthesis |
 | In development | Lyric Cinema, Doom, Hogwarts, Orbit Kinetic, Studio UI, Editorial OS, Neon Cards, Plasma Wave |
 
-If you’re running from source, `npm run build:themes` builds the packs and local catalog. Open **Settings → Theme Store & Catalog → Reload Catalog** to refresh the list.
+Choose **Preview** in the store to find the eight works in progress. If the list is empty, select **Settings → Theme Store & Catalog → Reload Catalog**. You can also [browse the published archives](https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases/tag/themes-v1).
+
+![The Theme Store shows download sizes, filters, and preview labels.](docs/media/theme-store.png)
 
 </details>
+
+## Make it yours
+
+- **React to the room.** Open **Visualizers → Audio Reactivity Source**. Choose **Microphone** for live sound, **Tab / System Audio** for playback where supported, or **Beat Synth** to leave capture off.
+- **Fill a second display.** In **Settings**, turn on **Span Fullscreen Across All Monitors**. Choose **Ambient Edge Light** to carry the album colors to the edges of your screen.
+- **Save your setup.** Lock the palette and adjust particle density in **Visualizers**, then save a preset. Pin up to six favorites to the top bar.
+- **Reduce motion.** Enable **Reduced Motion** for gentler transitions or choose **Low Power** under **Performance Mode** to reduce graphics load.
 
 ## Shortcuts
 
 | Keys | Action |
 | --- | --- |
-| <kbd>1</kbd> through <kbd>6</kbd> | Ambient, Party, Lyrics, 3D Universe, Star, Kinetic Flow |
-| <kbd>F</kbd> / <kbd>Esc</kbd> | Toggle fullscreen / leave fullscreen or close Settings |
+| <kbd>1</kbd> – <kbd>6</kbd> | Switch between the [built-in scenes](#six-built-in-scenes) |
+| <kbd>F</kbd> | Toggle fullscreen |
+| <kbd>Esc</kbd> | Leave fullscreen or close Settings |
 | <kbd>Space</kbd> | Play or pause |
-| <kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd> | Previous / next track |
+| <kbd>Ctrl</kbd> + <kbd>←</kbd> or <kbd>→</kbd> | Previous or next track |
 | <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> | Search |
 | <kbd>Q</kbd> | Show or hide the queue |
 
 Use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd> on macOS.
 
-## Run from source
+## Build and contribute
 
-Install Git, Node.js 20 or newer, and npm. Run these commands in a terminal to open the Electron app.
-
-```sh
-git clone https://github.com/PRIYANSHVERMA-droid/Cleflyric.git
-cd Cleflyric
-npm ci
-npm run dev
-```
-
-The desktop app handles music connections. The Vite page alone can display the interface. You can enter your Spotify Client ID during setup or configure it locally using [`.env.example`](.env.example).
+CLEFLYRIC uses Electron, React, TypeScript, Three.js, and React Three Fiber. Start with the [setup commands](#get-started) and see [Contributing](CONTRIBUTING.md) to add a scene or improve a theme.
 
 <details>
-<summary>Build, package, and publish themes</summary>
+<summary>Development commands and installer targets</summary>
 
-CLEFLYRIC uses Electron, React, TypeScript, Three.js, and React Three Fiber. Run the packaging command on the target operating system. Installers go into `release/`.
+Use [`.env.example`](.env.example) for optional overrides. You can also enter the Spotify Client ID in the app.
 
 | Command | Result |
 | --- | --- |
 | `npm run typecheck` and `npm run lint` | Check the renderer and Electron code |
-| `npm run build` | Compile the app into `dist/` and `dist-electron/` |
-| `npm run preview` | Build and open the production app locally |
-| `npm run dist:win` | Build the Windows installer |
-| `npm run dist:mac` | Build Apple Silicon and Intel packages |
-| `npm run dist:linux` | Build AppImage and Debian packages |
-| `npm run build:themes` | Create `theme-packs/catalog.json` and the pack archives |
+| `npm run build` | Compile the desktop app |
+| `npm run preview` | Build and launch the production app locally |
+| `npm run dist:win` | Windows x64 installer (`.exe`) |
+| `npm run dist:mac` | Apple Silicon and Intel packages (`.dmg` and `.zip`) |
+| `npm run dist:linux` | Linux x64 packages (`.AppImage` and `.deb`) |
+| `npm run build:themes` | Build the local theme catalog and pack archives |
 
-The [theme publishing workflow](.github/workflows/publish-themes.yml) runs manually or on a `themes-v*` tag. Packaged apps use the `themes-v1` catalog by default. See the [contributing guide](CONTRIBUTING.md) for pack development and [release metadata](docs/release.json) for build targets and screenshots.
+Run packaging commands on the target operating system. Installers go into `release/`. The [theme publishing workflow](.github/workflows/publish-themes.yml) runs manually or on a `themes-v*` tag.
 
 </details>
 
-## Privacy and credits
+## Privacy
 
-CLEFLYRIC analyzes live audio on your device without recording it. Lyrics lookups send track details to the configured provider. You can disable them in **Settings → Licensed Lyrics Integration**. See the [privacy policy](PRIVACY.md) for other network requests and local storage.
+Live audio analysis stays on your device. CLEFLYRIC never records or uploads the audio. Lyric lookups send track details to the configured provider. Turn them off in **Settings → Licensed Lyrics Integration**.
 
-Built by [@PRIYANSHVERMA-droid](https://github.com/PRIYANSHVERMA-droid) and Eashan Gupta. Licensed under [GPL-3.0-or-later](LICENSE). Third-party assets and optional theme packs retain their own licenses.
+[Privacy policy](PRIVACY.md) · [Security](SECURITY.md) · [Report a bug](https://github.com/PRIYANSHVERMA-droid/Cleflyric/issues) · [Code of conduct](CODE_OF_CONDUCT.md) · [3D asset credits](public/models/ATTRIBUTION.md)
 
-[Report a bug](https://github.com/PRIYANSHVERMA-droid/Cleflyric/issues) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [3D asset credits](public/models/ATTRIBUTION.md)
+---
+
+<p align="center">
+  <img src="assets/logo.svg" width="48" alt="CLEFLYRIC"><br>
+  Built by <a href="https://github.com/PRIYANSHVERMA-droid">@PRIYANSHVERMA-droid</a> and Eashan Gupta<br>
+  <sub><a href="LICENSE">GPL-3.0-or-later</a> · Third-party assets and optional packs retain their own licenses.</sub>
+</p>
