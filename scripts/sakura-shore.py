@@ -142,23 +142,143 @@ for i in range(4):
     box('Local',x,2.34,-42,3.31,.14,1.1)
     for j in range(7):
         box('Cabins',x+j*.44-1.33,1.96,-41.37,.31,.34,.026)
-for i in range(155):
-    x=random.uniform(8.8,20.8)
-    z=random.uniform(-41.8,-38)
-    h=max(.35,(5.8-abs(x-14.8)*.86)*random.uniform(.63,1.28))
-    beam('Cliff',(x,-.15,z),(x+random.uniform(-.85,.85),h,z-.4),random.uniform(.48,1.16),random.uniform(.21,.68),6)
-    if abs(x-14.8)>1.1 and i%3==0:
-        for j in range(16):
-            a=j*2.4
-            l=(.65-.03*j)*random.uniform(.6,1.18)
-            y=h-.04+j*.116
-            beam('Cliff',(x,y,z),(x+l*cos(a),y-.12,z+l*sin(a)),l*.55,.018,5)
-for i in range(36):
-    x=random.gauss(14.8,.26)
-    beam('Falls',(x,.37,-37.17),(x+.05,4.65+random.random()*.75,-39.4),random.uniform(.027,.118),.045,5)
+# The cascade is part of the optional shoreline. Coordinates in this block
+# use the renderer's Y-up lake space. Keep all other exported meshes untouched.
+rand=random.Random(2187)
+R=rand.uniform
+rock_colors=[]
+flow_uv=[]
+def colored(vertices,faces,colors):
+    form('Cliff',vertices,faces)
+    rock_colors.extend(colors)
+def tint(color,light):
+    return tuple(c*light for c in color)
+slate=(.070,.079,.083)
+lichen=(.062,.103,.040)
+forest=(.014,.050,.031)
+def ledge(x,y,z,w,h,d,moss=0.0):
+    # Fractured ledges with bevels, tilted beds, and darker undercuts.
+    n=10
+    vs=[]; cs=[]; faces=[]
+    phase=R(0,6.28)
+    tilt=R(-.17,.12)
+    tone=R(.54,1.18)
+    ring=[]
+    for i in range(n):
+        a=phase+i*math.tau/n
+        def corner(v):return math.copysign(abs(v)**.66,v)
+        ring.append((corner(cos(a))*R(.87,1.13),corner(sin(a))*R(.87,1.13)))
+    for j,(radius,level) in enumerate([(.73,-1.),(.98,-.61),(1.,.32),(.82,.86),(.43,1.)]):
+        for i,(u,v) in enumerate(ring):
+            X=u*radius+R(-.085,.085)
+            vs.append((x+w*(X+.105*level), y+h*(level+R(-.13,.13))+tilt*X*w,z+d*v*radius))
+            c=lichen if j>=3 and rand.random()<moss else slate
+            cs.append(tint(c,tone*(.34+j*.19)*R(.68,1.13)))
+            if j:
+                p=(j-1)*n+i;q=(j-1)*n+(i+1)%n
+                faces.extend([(p,q,q+n),(p,q+n,p+n)])
+    faces.extend([tuple(range(n)),tuple(range(4*n,5*n))])
+    colored(vs,faces,cs)
+def fir(x,y,z,h):
+    # Irregular overlapping fans around a central stem.
+    vs=[]; cs=[]; fs=[]
+    light=R(.52,1.42)
+    for i in range(33):
+        f=i/33
+        a=i*2.4
+        length=(1-f)**.8*h*R(.13,.25)
+        level=y+h*(.12+.86*f)
+        base=len(vs)
+        vs.append((x,level+.17*h,z))
+        cs.append(tint(forest,.42*light))
+        for j in range(6):
+            r=length*R(.54,1.1)
+            b=a+(j-2.5)*.32
+            vs.append((x+cos(b)*r,level+R(-.35,.08)*r,z+sin(b)*r))
+            cs.append(tint(forest,light*R(.71,1.24)))
+            if j:fs.append((base,base+j,base+j+1))
+    colored(vs,fs,cs)
+
+# Build the two lips from overlapping stone shelves. The upper stream
+# lands in a basin, then divides around the projecting lower rock.
+ledge(15.7,2.52,-41.5,2.7,2.91,1.48,.48)
+ledge(15.32,1.,-39.45,2.67,1.21,1.33,.65)
+for side in [-1,1]:
+    for j in range(12):
+        r=1.12+j*.52
+        x=15.56+r*side
+        top=max(.10,(6.0+.36*side-r*.79)+.69*sin(r*1.74+side)+R(-.48,.55))
+        front=-39.1+R(-.64,.54)
+        if side==1:top*=1.08
+        # Stagger the upper contour and break up the vertical walls.
+        for row in range(6):
+            y=top*(row+.2)/6
+            ledge(x+R(-.22,.22),y,front-1.62+row*.065,
+                  R(.46,.87),max(.22,top*.138),R(1.48,2.14),.85 if row==5 else .21)
+        for k in range(3):
+            fir(x+R(-.51,.51),top*.9,front-R(.5,2.1),R(.62,2.61))
+        if j!=0:
+            for k in range(5):
+                y=R(0.,top*.95)
+                ledge(x,y,front+.46,R(.36,.96),R(.21,.65),R(.59,1.31),.67)
+        for k in range(6):
+            w=R(.25,.94)
+            shore_x=x+R(-.2,.2)
+            if r<2.:shore_x+=.94*side
+            ledge(shore_x,.07,front+R(.72,2.85),w,w*R(.46,.92),w*R(.81,1.32),.56)
+        if r>2.5:
+            for k in range(2):
+                fir(x+R(-.43,.43),.23,front+R(.65,1.88),R(.89,2.65))
+for j in range(58):
+    sign=rand.choice([-1,1])
+    x=15.28+sign*R(2.23,6.2)
+    ledge(x,.04,-36.9+R(-.8,.97),R(.16,.69),R(.12,.44),R(.22,.73),.35)
+ledge(15.54,1.73,-38.09,.31,.52,.59,.39)
+ledge(14.05,.59,-37.84,.38,.55,.54,.38)
+ledge(17.05,.31,-37.47,.44,.42,.58,.21)
+
+# Smaller talus, roots and moss clumps soften the edges of the terraces.
+for j in range(144):
+    sign=rand.choice([-1,1])
+    x=15.4+sign*R(1.25,5.82)
+    y=max(.1,5.52-abs(x-15.56)*.82)*R(.48,1.0)
+    ledge(x,y,-39.1+R(-.72,.27),R(.15,.48),R(.14,.49),R(.37,.89),.79)
+for x,y,z,h in [(14.2,4.8,-40.,1.31),(16.98,5.7,-40.,1.02),(12.9,3.7,-38.8,1.03),
+                (13.4,2.11,-38.39,1.12),(17.82,2.36,-38.45,1.57),(18.41,2.13,-38.4,1.36)]:
+    fir(x,y,z,h)
+    ledge(x,y-.14,z,.53,.28,.58,.93)
+# Each t is proportional to elapsed time in free fall, not height.
+# Width and breakup increase downstream. The UVs carry the same clock to GLSL.
+def chute(x0,x1,y0,y1,z0,z1,w0,w1,seed):
+    cols,rows=20,19
+    vs=[]; fs=[]
+    for j in range(rows+1):
+        t=j/rows
+        for i in range(cols+1):
+            u=i/cols
+            edge=(u-.5)
+            ripple=sin(u*20+seed)*.032+cos(u*42+seed)*.027
+            x=x0+(x1-x0)*t+edge*(w0+(w1-w0)*t**1.7)+ripple*sin(t*5+seed)
+            y=y0+(y1-y0)*(.087*t+.913*t*t)+ripple*(1.-t)
+            z=z0+(z1-z0)*t+ripple*1.54+.042*sin(17*u+2*t+seed)-edge*edge*.38
+            vs.append((x,y,z))
+            flow_uv.append((u,1.-t))
+            if i and j:
+                a=j*(cols+1)+i
+                fs.append((a-cols-2,a-cols-1,a,a-1))
+    form('Falls',vs,fs)
+chute(15.65,15.38,5.76,2.12,-40.69,-38.52,1.51,1.77,1.)
+chute(16.63,16.37,5.63,2.,-40.51,-38.55,.32,.46,2.)
+chute(14.76,14.43,5.47,2.04,-40.33,-38.43,.18,.39,7.)
+chute(14.96,14.71,2.42,-.10,-38.95,-36.60,1.15,1.68,4.)
+chute(16.03,16.13,2.37,-.08,-38.93,-36.92,.65,1.01,6.)
+chute(15.49,15.58,2.24,-.05,-38.45,-36.54,.21,.37,9.)
+assert len(rock_colors)==len(parts['Cliff'][0]) and len(flow_uv)==len(parts['Falls'][0])
+
 for k,(v,f) in parts.items():
     mesh=bpy.data.meshes.new(k)
     def position(x,z,y):
+        if k in ('Cliff','Falls'):return (x-.78,z,y)
         if k in extras:return (x,z,y)
         if x<0:return (x*.83-3.5,z*.8+9.2,y*.69)
         if z<20:return (x*.87+1.35,z+1.3,y*.83)
@@ -169,6 +289,18 @@ for k,(v,f) in parts.items():
     bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
     bm.to_mesh(mesh)
     bm.free()
+    if k=='Cliff':
+        for face in mesh.polygons:face.use_smooth=True
+        colors=mesh.color_attributes.new(name='StoneTint',type='FLOAT_COLOR',domain='POINT')
+        for i,c in enumerate(rock_colors):
+            colors.data[i].color=(*c,1.)
+        mesh.color_attributes.active_color_index=0
+        mesh.color_attributes.render_color_index=0
+    if k=='Falls':
+        channel=mesh.uv_layers.new(name='Flow')
+        for loop in mesh.loops:
+            channel.data[loop.index].uv=flow_uv[loop.vertex_index]
+        for face in mesh.polygons:face.use_smooth=True
     obj=bpy.data.objects.new(k,mesh)
     bpy.context.scene.collection.objects.link(obj)
     mat=bpy.data.materials.new(k)
@@ -178,6 +310,15 @@ for k,(v,f) in parts.items():
     bsdf=mat.node_tree.nodes.get('Principled BSDF')
     bsdf.inputs['Base Color'].default_value=mat.diffuse_color[:]
     bsdf.inputs['Roughness'].default_value=.78
+    if k=='Cliff':
+        bsdf.inputs['Base Color'].default_value=(1.,1.,1.,1.)
+        colors=mat.node_tree.nodes.new('ShaderNodeVertexColor')
+        colors.layer_name='StoneTint'
+        mat.node_tree.links.new(colors.outputs[0],bsdf.inputs['Base Color'])
+    if k=='Falls':
+        bsdf.inputs['Base Color'].default_value=(.63,.79,.85,1.)
+        bsdf.inputs['Roughness'].default_value=.32
     mesh.materials.append(mat)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'SakuraShore.blend'))
 bpy.ops.export_scene.gltf(filepath=str(out/'architecture.glb'),export_format='GLB',export_yup=True)
+

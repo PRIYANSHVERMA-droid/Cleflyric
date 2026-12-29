@@ -237,6 +237,8 @@ export class EnvironmentController {
     this.wildlife.group.visible = opt.wildlife;
     this.wildlife.update(dt, m, rain.value + this.weather.u.snow.value, reducedMotion, audio);
     assets.village.visible = opt.village;
+    assets.waterfall.set(t.value, m, mist.value);
+    this.waterSystem.material.uniforms.uCascade.value = opt.village && opt.lakeside ? t.value : -1;
     for (const part of this.shoreDetails) {
       part.visible = opt.lakeside;
       if (!part.visible) continue;
@@ -261,11 +263,6 @@ export class EnvironmentController {
           -0.41 + 0.091 * Math.sin(elapsed * 0.12),
           0.014 * Math.cos(elapsed * 0.74)
         );
-      }
-      if (part.name === 'Falls') {
-        part.position.y = -0.18 + 0.053 * Math.sin(elapsed * 6);
-        (part as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material.opacity =
-          0.42 + 0.07 * Math.sin(5 * elapsed);
       }
     }
     if (assets.windows) {

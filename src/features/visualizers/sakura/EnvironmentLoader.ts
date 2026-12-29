@@ -1,3 +1,4 @@
+import { bindWaterfall } from './Waterfall';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { resolveThemeAsset } from '@/utils/themeAssets';
@@ -49,6 +50,7 @@ export interface LoadedSakuraAssets {
   treeWood: THREE.Group;
   island: THREE.Group;
   village: THREE.Group;
+  waterfall: THREE.Vector3;
   windows: THREE.MeshStandardMaterial | null;
   lantern: THREE.Group;
   water: THREE.Group;
@@ -138,8 +140,8 @@ function extractFirstMesh(root: THREE.Object3D): {
 
 function disposeObjectResources(root: THREE.Object3D): void {
   root.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    if (!(obj instanceof THREE.Mesh || obj instanceof THREE.Points)) return;
+    const mesh = obj as THREE.Mesh | THREE.Points;
     mesh.geometry?.dispose();
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const mat of mats) {
@@ -251,10 +253,7 @@ export async function loadSakuraAssets(signal?: AbortSignal): Promise<LoadedSaku
   // of the foreground tree. Blend into the same mist color as the valley.
   villageGltf.scene.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
-    if (obj.name === 'Falls') {
-      obj.material.transparent = true;
-      obj.material.opacity = 0.49;
-    }
+    if (obj.name === 'Falls') return;
     obj.material.onBeforeCompile = (shader: { fragmentShader: string }) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <fog_fragment>',
@@ -284,6 +283,7 @@ export async function loadSakuraAssets(signal?: AbortSignal): Promise<LoadedSaku
     treeWood: treeGltf.scene,
     island: islandGltf.scene,
     village: villageGltf.scene,
+    waterfall: bindWaterfall(villageGltf.scene),
     windows:
       (
         villageGltf.scene.getObjectByName('Shoji') as THREE.Mesh<

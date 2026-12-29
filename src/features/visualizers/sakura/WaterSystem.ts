@@ -48,7 +48,7 @@ const WATER_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uMotionScale;
   uniform float uAudioBass;
-  uniform float uNightMix, uRain, uMoonStrength, uFish;
+  uniform float uNightMix, uRain, uMoonStrength, uFish, uCascade;
   uniform vec3 uKeyDir;
   uniform vec3 uKeyColor;
   uniform vec3 uSkyHorizon;
@@ -177,6 +177,21 @@ const WATER_FRAG = /* glsl */ `
       N=normalize(N);
       rippleGlint+=ring*.7;
     }
+    // Churn and outward travelling ripples around the two lower jets.
+    float aeration = 0.;
+    vec2 pool = vWorldPos.xz - vec2(14.54,-36.68);
+    if (uCascade >= 0. && abs(pool.x)<5. && abs(pool.y)<5.) {
+      vec2 delta=pool-vec2(pool.x<.16?-.6:.76,pool.x<.16?.08:-.18);
+      float r=length(delta*vec2(.89,1.22));
+      float eddy=vnoise(delta*3.8+vec2(.36,-1.08)*uCascade);
+      float fleck=vnoise(pool*13.-vec2(.62,1.15)*uCascade);
+      float front=r+.38*eddy+.13*fleck;
+      float envelope=(1.-smoothstep(.68,4.,r))*smoothstep(-1.4,.0,pool.y);
+      float wave=sin(front*11.-uCascade*8.)*envelope;
+      N=normalize(N+vec3(delta.x,0.,delta.y)*wave*.088/max(.1,r));
+      aeration=(1.-smoothstep(.38,1.78,front))*(.44+.41*fleck+.16*eddy);
+      aeration+=.095*envelope*max(0.,wave)*fleck;
+    }
     // Schlick Fresnel
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float fresnel = 0.0204 + 0.9796 * pow(1.0 - ndv, 5.0);
@@ -270,6 +285,7 @@ const WATER_FRAG = /* glsl */ `
     float rippleBreak = mix(0.58, 1.48, clamp(0.5 + (N.z * 9.0) + (fbm2(vec2(dLantern.x * 1.4, dLantern.y * 0.9 - t * 0.6)) - 0.5) * 0.9, 0.0, 1.0));
     col += uLanternColor * ribbon * rippleBreak * uLanternIntensity * uNightMix * 0.070;
 
+    col=mix(col,mix(vec3(.79,.91,.92),vec3(.106,.207,.35),uNightMix),clamp(aeration,0.,1.));
     // Seamless transition where distant lake meets misty mountain foothills
     float farLakeMist = (1.0 - smoothstep(-90.0, -12.0, vWorldPos.z));
     col = mix(col, uMistColor, farLakeMist * mix(0.72, 0.55, uNightMix));
@@ -355,7 +371,7 @@ export class WaterSystem {
         uTime: { value: 0 },
         uMotionScale: { value: 1.0 },
         uAudioBass: { value: 0.0 },
-        uNightMix: { value: 1.0 }, uRain:{value:0}, uMoonStrength:{value:1}, uFish:{value:1},
+        uNightMix: { value: 1.0 }, uRain:{value:0}, uMoonStrength:{value:1}, uFish:{value:1}, uCascade:{value:-1},
         uKeyDir: { value: new THREE.Vector3(0.45, 0.55, -0.65).normalize() },
         uKeyColor: { value: new THREE.Color('#bfd6f6') },
         uSkyHorizon: { value: new THREE.Color('#0c1e3b') },
