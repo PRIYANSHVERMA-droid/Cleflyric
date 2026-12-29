@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 176" width="1200" height="176" role="img" aria-labelledby="title">
+  <title id="title">CLEFLYRIC</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".25">
+      <stop stop-color="#101d3b"/>
+      <stop offset=".32" stop-color="#0a0c20"/>
+      <stop offset=".68" stop-color="#0d0b20"/>
+      <stop offset="1" stop-color="#281039"/>
+    </linearGradient>
+    <linearGradient id="wave">
+      <stop stop-color="#38bdf8"/>
+      <stop offset=".5" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="arc" x2=".85" y2="1">
+      <stop stop-color="#38bdf8"/>
+      <stop offset=".52" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#c084fc"/>
+    </linearGradient>
+    <path id="pulse" d="M8 32h11c4 0 6.5-5.5 10-5.5 2.2 0 3 2.75 4 5.5s1.8 5.5 4 5.5c3.5 0 6-5.5 10-5.5h9"/>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="white"/>
+      <use xlink:href="#pulse" stroke="black" stroke-width="9.4"/>
+    </mask>
+    <path id="ribbon" d="M-12 16C64 16 66 169 131 110S174 88 240 88 M960 88C1026 88 1026 137 1070 75S1150 164 1212 164"/>
+    <g id="fan" fill="none" stroke="url(#wave)" stroke-width="1.6">
+      <use xlink:href="#ribbon"/>
+      <use xlink:href="#ribbon" transform="translate(0 10) scale(1 .886)"/>
+      <use xlink:href="#ribbon" transform="translate(0 20) scale(1 .773)"/>
+      <use xlink:href="#ribbon" transform="translate(0 30) scale(1 .659)"/>
+      <use xlink:href="#ribbon" transform="translate(0 40) scale(1 .545)"/>
+      <use xlink:href="#ribbon" transform="translate(0 50) scale(1 .432)"/>
+      <use xlink:href="#ribbon" transform="translate(0 60) scale(1 .318)"/>
+      <use xlink:href="#ribbon" transform="translate(0 70) scale(1 .205)"/>
+      <use xlink:href="#ribbon" transform="translate(0 80) scale(1 .091)"/>
+    </g>
+    <path id="c" d="M56 9C48-3 1-8 1 26s47 29 55 17"/>
+  </defs>
+  <rect width="1200" height="176" rx="24" fill="url(#sky)"/>
+  <use xlink:href="#fan" opacity=".8"/>
+  <use xlink:href="#fan" transform="translate(0 176) scale(1 -1)" opacity=".48"/>
+  <g transform="translate(246 24) scale(2)" fill="none" stroke-linecap="round">
+    <path d="M46.4 20a18 18 0 1 0 0 24" stroke="url(#arc)" stroke-width="5.6" mask="url(#gap)"/>
+    <use xlink:href="#pulse" stroke="url(#wave)" stroke-width="4.2"/>
+  </g>
+  <g transform="translate(391 64) scale(.94)" fill="none" stroke="#faf9ff" stroke-width="10">
+    <use xlink:href="#c"/>
+    <path d="M82 -1v49h46 M199 4h-48v44h48 M151 26h43 M224 53V4h49 M224 27h43 M295 -1v49h46 M351 1l27 29 27-29 M378 30v23 M429 53V4h33c25 0 25 26 0 26h-33 M458 30l24 22 M511 -1v54"/>
+    <use xlink:href="#c" x="541"/>
+  </g>
+</svg>
