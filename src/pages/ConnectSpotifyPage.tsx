@@ -400,7 +400,7 @@ export function ConnectSpotifyPage({ onConnected }: ConnectSpotifyPageProps) {
             <div className="flex items-start gap-2 rounded-2xl border border-amber-400/25 bg-amber-500/[0.08] p-3.5 text-xs leading-relaxed text-amber-100/90">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
-                <strong className="text-white">CLEFLYRIC is completely free</strong>, but connecting Spotify requires an active <strong className="text-white">Spotify Premium</strong> account. Free Spotify accounts can create a Developer Client ID, but Spotify&apos;s API will not work without Premium.
+                <strong className="text-white">CLEFLYRIC is completely free</strong>, but connecting Spotify requires an active <strong className="text-white">Spotify Premium</strong> account. Free Spotify accounts can create a Developer Client ID, but Spotify&apos;s API will not work without Premium. This is a restriction from Spotify&apos;s side, not CLEFLYRIC.
               </span>
             </div>
 

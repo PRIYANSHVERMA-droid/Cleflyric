@@ -335,7 +335,7 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
                           <div className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-500/[0.08] p-3 text-xs leading-relaxed text-amber-100/90">
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                             <span>
-                              <strong className="text-white">CLEFLYRIC is completely free</strong>, but Spotify&apos;s API requires an active <strong className="text-white">Spotify Premium</strong> account. You can create a Developer Client ID on a free account, but it will not work until you have Premium.
+                              <strong className="text-white">CLEFLYRIC is completely free</strong>, but Spotify&apos;s API requires an active <strong className="text-white">Spotify Premium</strong> account. You can create a Developer Client ID on a free account, but it will not work until you have Premium. This is a restriction from Spotify&apos;s side, not CLEFLYRIC.
                             </span>
                           </div>
                           <ol className="space-y-3 text-xs text-white/75">

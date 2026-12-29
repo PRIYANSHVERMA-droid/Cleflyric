@@ -38,7 +38,7 @@ Play a song in your browser or the installed web app. Select **YouTube Music →
 
 **Spotify** · All platforms *(requires Spotify Premium)*
 
-CLEFLYRIC itself is free, but **Spotify’s API requires an active Spotify Premium account** — free accounts can create a Developer Client ID, but it will not work with CLEFLYRIC without Premium. *(On Windows and macOS, YouTube Music System Media Sync works without Spotify Premium.)*
+CLEFLYRIC itself is 100% free and does not charge anything, but **Spotify’s API requires an active Spotify Premium account** — free accounts can create a Developer Client ID, but it will not work with CLEFLYRIC without Premium. **This is a restriction enforced by Spotify on their side, not by CLEFLYRIC.** *(On Windows and macOS, YouTube Music System Media Sync works without Spotify Premium.)*
 
 1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
 2. In CLEFLYRIC, select **Spotify** and copy the redirect URI into your Spotify app settings. The default is `http://127.0.0.1:43821/callback`.
