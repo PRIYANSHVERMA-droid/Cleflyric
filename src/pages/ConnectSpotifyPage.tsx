@@ -254,7 +254,7 @@ export function ConnectSpotifyPage({ onConnected }: ConnectSpotifyPageProps) {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 rounded-2xl border border-white/8 bg-white/[0.03] p-3.5 text-xs text-white/60">
+                    <div className="flex items-center gap-2 rounded-2xl border border-white/8 bg-white/[0.03] p-3.5 text-xs text-white/60">
                   <ShieldCheck className="h-4 w-4 text-rose-300 shrink-0" />
                   <span>
                     Zero Google credentials or cookies are stored by CLEFLYRIC — only local Windows /
@@ -396,6 +396,13 @@ export function ConnectSpotifyPage({ onConnected }: ConnectSpotifyPageProps) {
                 <span>{error}</span>
               </div>
             )}
+
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-400/25 bg-amber-500/[0.08] p-3.5 text-xs leading-relaxed text-amber-100/90">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <span>
+                <strong className="text-white">CLEFLYRIC is completely free</strong>, but connecting Spotify requires an active <strong className="text-white">Spotify Premium</strong> account. Free Spotify accounts can create a Developer Client ID, but Spotify&apos;s API will not work without Premium.
+              </span>
+            </div>
 
             <div className="flex items-center gap-2 rounded-2xl border border-white/8 bg-white/[0.03] p-3.5 text-xs text-white/60">
               <ShieldCheck className="h-4 w-4 text-violet-glow shrink-0" />
