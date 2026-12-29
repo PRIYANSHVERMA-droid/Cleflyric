@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, IpcMainInvokeEvent, shell } from 'electron';
+import { BrowserWindow, ipcMain, IpcMainInvokeEvent, shell } from 'electron';
 import { getWindowState, setAppFullscreen } from '../services/fullscreen';
 import {
   fetchAudioBytes,
@@ -36,6 +36,7 @@ import {
   openThemesFolder,
   uninstallTheme,
 } from '../services/themeManager';
+import { checkForAppUpdates } from '../services/updater';
 
 function assertTrustedSender(event: IpcMainInvokeEvent): void {
   const url = event.senderFrame?.url || '';
@@ -304,11 +305,6 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
 
   ipcMain.handle('system:check-updates', async (event) => {
     assertTrustedSender(event);
-    return {
-      available: false,
-      currentVersion: app.getVersion(),
-      message:
-        'You are running the latest version. Auto-updates activate automatically when a release feed is configured in electron-builder.',
-    };
+    return checkForAppUpdates();
   });
 }

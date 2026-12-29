@@ -313,6 +313,17 @@ export interface DjTrackCandidate {
   source: 'itunes' | 'deezer';
 }
 
+export interface UpdateCheckResult {
+  available: boolean;
+  currentVersion: string;
+  latestVersion?: string;
+  releaseUrl?: string;
+  downloadUrl?: string;
+  publishedAt?: string;
+  message: string;
+  error?: string;
+}
+
 export interface CleflyricElectronAPI {
   window: {
     minimize: () => Promise<void>;
@@ -387,6 +398,6 @@ export interface CleflyricElectronAPI {
   system: {
     fetchImageDataUrl: (url: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>;
     openExternal: (url: string) => Promise<void>;
-    checkForUpdates: () => Promise<{ available: boolean; currentVersion: string; message: string }>;
+    checkForUpdates: () => Promise<UpdateCheckResult>;
   };
 }

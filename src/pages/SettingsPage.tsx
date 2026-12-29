@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { FolderOpen, LogOut, Shield, Sliders, Sparkles, Store, X } from 'lucide-react';
+import { Download, ExternalLink, FolderOpen, LogOut, Shield, Sliders, Sparkles, Store, X } from 'lucide-react';
 import { CopyableUrlBox, SPOTIFY_REDIRECT_URI } from '@/components/common/CopyableUrlBox';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -15,6 +15,7 @@ import {
   AmbientLineVisibility,
   PerformanceMode,
   ThemePreset,
+  UpdateCheckResult,
   VisualizerMode,
 } from '@/types/cleflyric';
 import {
@@ -108,7 +109,7 @@ export function SettingsPage() {
     [installedThemes]
   );
 
-  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [clientIdDraft, setClientIdDraft] = useState(settings.spotifyClientId);
   const [lyricsUrlDraft, setLyricsUrlDraft] = useState(settings.lyricsProviderUrl);
   const [themeCatalogUrlDraft, setThemeCatalogUrlDraft] = useState(settings.themeCatalogUrl ?? '');
@@ -243,14 +244,24 @@ export function SettingsPage() {
 
   const handleCheckUpdates = async () => {
     if (!api) {
-      const msg = `CLEFLYRIC v${windowState.appVersion} is up to date.`;
-      setUpdateMsg(msg);
-      toast.success('Up to date', { description: msg });
+      const res: UpdateCheckResult = {
+        available: false,
+        currentVersion: windowState.appVersion,
+        message: `CLEFLYRIC v${windowState.appVersion} is up to date.`,
+      };
+      setUpdateResult(res);
+      toast.success('Up to date', { description: res.message });
       return;
     }
     const res = await api.system.checkForUpdates();
-    setUpdateMsg(res.message);
-    toast.info('Update check', { description: res.message });
+    setUpdateResult(res);
+    if (res.error) {
+      toast.error('Update check failed', { description: res.error });
+    } else if (res.available) {
+      toast.info(`Update v${res.latestVersion} available`, { description: res.message });
+    } else {
+      toast.success('Up to date', { description: res.message });
+    }
   };
 
   return (
@@ -1060,7 +1071,7 @@ export function SettingsPage() {
               material="tinted"
               className="bg-neutral-900 text-white"
               pendingLabel="Checking"
-              successLabel="Up to date"
+              successLabel={updateResult?.available ? 'Update found' : 'Up to date'}
               resetAfter={3000}
               onAction={handleCheckUpdates}
             >
@@ -1068,9 +1079,48 @@ export function SettingsPage() {
             </GlassActionButton>
           </div>
 
-          {updateMsg && (
-            <p className="w-full text-xs text-violet-glow/90 pt-1">{updateMsg}</p>
-          )}
+          {updateResult?.available ? (
+            <div className="w-full rounded-2xl border border-violet-400/35 bg-violet-600/15 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-white/90">
+                <span className="font-semibold text-white">{updateResult.message}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {updateResult.releaseUrl && (
+                  <GlassButton
+                    size="sm"
+                    material="clear"
+                    icon={<ExternalLink />}
+                    iconPosition="start"
+                    onClick={() => void api?.system.openExternal(updateResult.releaseUrl!)}
+                  >
+                    Release Notes
+                  </GlassButton>
+                )}
+                {(updateResult.downloadUrl || updateResult.releaseUrl) && (
+                  <GlassButton
+                    size="sm"
+                    material="tinted"
+                    className="bg-violet-600 text-white"
+                    icon={<Download />}
+                    iconPosition="start"
+                    onClick={() =>
+                      void api?.system.openExternal(
+                        (updateResult.downloadUrl || updateResult.releaseUrl)!
+                      )
+                    }
+                  >
+                    Download v{updateResult.latestVersion}
+                  </GlassButton>
+                )}
+              </div>
+            </div>
+          ) : updateResult?.error ? (
+            <p className="w-full text-xs text-amber-200/90 pt-1">
+              {updateResult.message} ({updateResult.error})
+            </p>
+          ) : updateResult ? (
+            <p className="w-full text-xs text-violet-glow/90 pt-1">{updateResult.message}</p>
+          ) : null}
         </div>
       </div>
     </section>

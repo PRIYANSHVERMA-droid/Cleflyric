@@ -25,6 +25,7 @@ CLEFLYRIC connects directly from your device to third-party services only when r
 - **Spotify (`accounts.spotify.com`, `api.spotify.com`)** — authenticates via OAuth 2.0 PKCE using your own Client ID and fetches playback state, playlists, and recently played tracks. Governed by Spotify's Privacy Policy.
 - **Lyrics provider (`https://lrclib.net/api/get` by default, or your configured URL)** — sends only the current track's title, artist, album, and duration to look up synchronized lyrics. Can be disabled in **Settings → Licensed Lyrics Integration**.
 - **GitHub Releases (`github.com`)** — fetches `catalog.json` and downloadable `.zip` Theme Store packs when you refresh or download from the Theme Store.
+- **Update checks (`api.github.com`)** — when you click **Settings → Check for Updates**, queries public GitHub Releases metadata for the latest version tag (no personal data is sent).
 - **Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`)** — loads typography stylesheets and font files used by the UI and lyric stages.
 - **Album artwork CDNs** — loads cover images directly from Spotify / YouTube / artwork URLs returned with playback metadata.
 - **Optional YouTube video backdrop** — if active in Ambient mode for compatible tracks, embeds the video from `youtube.com` / `youtube-nocookie.com`.
