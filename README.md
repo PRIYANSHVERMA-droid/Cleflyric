@@ -6,15 +6,11 @@
 </p>
 
 <p align="center">
-  <a href="#get-started"><img src="docs/media/start.svg" width="145" alt="Get started"></a>
-  &nbsp;
-  <a href="docs/media/cleflyric-demo.gif"><img src="docs/media/demo.svg" width="145" alt="Watch the animated demo"></a>
+  <img src="docs/media/cleflyric-demo.gif" width="100%" alt="CLEFLYRIC switches between Star, Kinetic Flow, Party, and Ambient while the lyrics follow the music.">
 </p>
 
-![Sakura in fullscreen. Lyrics light up beneath a flowering cherry tree reflected in a moonlit lake.](docs/media/sakura.jpg)
-
 <p align="center">
-  <sub><strong>Sakura</strong> &nbsp;·&nbsp; Night scene &nbsp;·&nbsp; Free in the <a href="#theme-store">Theme Store</a></sub>
+  <a href="#get-started"><img src="docs/media/start.svg" width="145" alt="Get started"></a>
 </p>
 
 <p align="center">
@@ -117,7 +113,12 @@ All six screenshots show the same moment in *Last Train Home* by Mira Vale, a fi
 
 ## Theme Store
 
-Open **Visualizers → Theme Store**, choose **Download**, then **Use Theme**. Try **Sakura** for the lakeside scene at the top of this page, or see what happens when the same five words land on paper, in code, or on the periodic table.
+Explore **11 released packs** and [8 previews](#preview-packs). Select any screenshot for a closer look. To try a theme, open **Visualizers → Theme Store**, choose **Download**, then **Use Theme**.
+
+<p align="center">
+  <a href="docs/media/sakura.jpg"><img src="docs/media/sakura.jpg" width="100%" alt="Lyrics beneath a flowering cherry tree reflected in a moonlit lake."></a><br>
+  <strong>Sakura</strong> · Night scene
+</p>
 
 <table>
   <tr>
@@ -150,19 +151,79 @@ Open **Visualizers → Theme Store**, choose **Download**, then **Use Theme**. T
       <strong>Nucleosynthesis</strong>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/glyph-motion.jpg"><img src="docs/media/glyph-motion.jpg" alt="Bright red lyrics on a black screen framed by a fine red line."></a><br>
+      <strong>Glyph Motion</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/particle-dissolve.jpg"><img src="docs/media/particle-dissolve.jpg" alt="Tiny points of light form the lyrics inside a swirling particle field."></a><br>
+      <strong>Particle Dissolve</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/constellation-wave.jpg"><img src="docs/media/constellation-wave.jpg" alt="A glowing star traces the words over rippling album artwork."></a><br>
+      <strong>Constellation Wave</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/lyric-cover.jpg"><img src="docs/media/lyric-cover.jpg" alt="A floating album cover takes shape from a grid of glowing letters."></a><br>
+      <strong>Lyric Cover</strong>
+    </td>
+  </tr>
+</table>
+
+### Preview packs
+
+Select **Preview** in the Theme Store to try these eight themes while they’re still in development.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/media/plasma-wave.jpg"><img src="docs/media/plasma-wave.jpg" alt="Lyrics above a luminous cyan wave in clouds of purple mist."></a><br>
+      <strong>Plasma Wave</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/media/neon-cards.jpg"><img src="docs/media/neon-cards.jpg" alt="A translucent lyric card floats over a neon background and equalizer bars."></a><br>
+      <strong>Neon Cards</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/studio-ui.jpg"><img src="docs/media/studio-ui.jpg" alt="A camera viewfinder frames the current line against a white wall of type."></a><br>
+      <strong>Studio UI</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/desktop-editorial.jpg"><img src="docs/media/desktop-editorial.jpg" alt="A search window turns the current lyric into a query with matching images and a song result."></a><br>
+      <strong>Editorial OS</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/lyric-cinema.jpg"><img src="docs/media/lyric-cinema.jpg" alt="A blue glass lyric card sits over rows of oversized text."></a><br>
+      <strong>Lyric Cinema</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/orbit-kinetic.jpg"><img src="docs/media/orbit-kinetic.jpg" alt="Individual words travel along elliptical paths above the artist’s name."></a><br>
+      <strong>Orbit Kinetic</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/media/doom.jpg"><img src="docs/media/doom.jpg" alt="Lyrics and a green audio spectrum glow through rain and mist over a hexagonal grid."></a><br>
+      <strong>Doom</strong>
+    </td>
+    <td align="center">
+      <a href="docs/media/hogwarts.jpg"><img src="docs/media/hogwarts.jpg" alt="Lyrics over an illuminated castle surrounded by floating candles and gold ribbons."></a><br>
+      <strong>Hogwarts</strong>
+    </td>
+  </tr>
 </table>
 
 <details>
-<summary><strong>All 19 packs</strong> · 11 regular releases and 8 previews</summary>
+<summary>Finding and downloading themes</summary>
 
-| Collection | Themes |
-| --- | --- |
-| Scenery and artwork | Sakura, Watercolor, Scrapbook, Lyric Cover |
-| Typography | Particle Dissolve, Constellation Wave, Glyph Motion, Code Terminal |
-| Mixing and science | DJ Mode, Periodic Table, Nucleosynthesis |
-| In development | Lyric Cinema, Doom, Hogwarts, Orbit Kinetic, Studio UI, Editorial OS, Neon Cards, Plasma Wave |
-
-Choose **Preview** in the store to find the eight works in progress. If the list is empty, select **Settings → Theme Store & Catalog → Reload Catalog**. You can also [browse the published archives](https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases/tag/themes-v1).
+If the list is empty, select **Settings → Theme Store & Catalog → Reload Catalog**. You can also [browse the published archives](https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases/tag/themes-v1).
 
 ![The Theme Store shows download sizes, filters, and preview labels.](docs/media/theme-store.png)
 
@@ -222,6 +283,6 @@ Live audio analysis stays on your device. CLEFLYRIC never records or uploads the
 
 <p align="center">
   <img src="assets/logo.svg" width="48" alt="CLEFLYRIC"><br>
-  Built by <a href="https://github.com/PRIYANSHVERMA-droid">@PRIYANSHVERMA-droid</a> and Eashan Gupta<br>
+  Built by <a href="https://github.com/PRIYANSHVERMA-droid">@PRIYANSHVERMA-droid</a> and Eashan Gupta (<a href="https://github.com/tokaexs">@tokaexs</a>)<br>
   <sub><a href="LICENSE">GPL-3.0-or-later</a> · Third-party assets and optional packs retain their own licenses.</sub>
 </p>
