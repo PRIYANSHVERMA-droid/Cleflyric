@@ -81,6 +81,15 @@ function pickPlatformDownloadUrl(release: GitHubRelease): string | undefined {
 export async function checkForAppUpdates(): Promise<UpdateCheckResult> {
   const currentVersion = app.getVersion();
 
+  if (process.windowsStore) {
+    return {
+      available: false,
+      currentVersion,
+      releaseUrl: 'https://apps.microsoft.com/detail/9NPRRZ396JNF',
+      message: 'CLEFLYRIC updates are managed automatically by the Microsoft Store.',
+    };
+  }
+
   try {
     const response = await fetch(RELEASES_API_URL, {
       headers: {

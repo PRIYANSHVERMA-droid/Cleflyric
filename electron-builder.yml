@@ -43,6 +43,17 @@ win:
       arch:
         - x64
 
+appx:
+  applicationId: CLEFLYRIC
+  identityName: PV.co.CLEFLYRIC
+  publisher: CN=65CB1D44-7E97-45C9-B7B5-2BEAF9C5BDA2
+  publisherDisplayName: PV.co
+  displayName: CLEFLYRIC
+  backgroundColor: '#05040a'
+  languages:
+    - en-US
+  showNameOnTiles: false
+
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

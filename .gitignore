@@ -5,6 +5,8 @@ dist-electron/
 release/
 build/*
 !build/icon.png
+!build/appx/
+!build/appx/**
 
 # Environment & secrets
 .env
@@ -27,6 +29,8 @@ cleflyric-3d-intro/
 cleflyric-ai-film/
 cleflyric-ad/
 cleflyric-cinema/
+cleflyric-stars/
+cleflyric-minute/
 logo-animation/
 
 # Generated downloadable theme pack archives
