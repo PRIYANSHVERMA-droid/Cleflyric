@@ -11,6 +11,11 @@ import {
 import { getLiveProgressMs } from '@/utils/playbackClock';
 import { getBeatState, getSongBpm, getTapBeatOverride } from '@/utils/starBeat';
 
+const GLYPH_EDGE_RED_COLORS: { primary: Rgb; accent: Rgb } = {
+  primary: [255, 36, 66],
+  accent: [255, 68, 92],
+};
+
 /**
  * Shared app-wide ambient perimeter edge light rendered with the same
  * 2-layer GPU-composited conic-gradient engine as KineticFlowStage.
@@ -62,12 +67,14 @@ export function FullscreenAura() {
 
   const resolvedEdgeColors = useMemo(
     () =>
-      resolveEdgeColors({
-        colorMode,
-        palette,
-        themePreset,
-      }),
-    [colorMode, palette, themePreset]
+      visualizer === 'glyph-motion'
+        ? GLYPH_EDGE_RED_COLORS
+        : resolveEdgeColors({
+            colorMode,
+            palette,
+            themePreset,
+          }),
+    [visualizer, colorMode, palette, themePreset]
   );
 
   const auraRef = useRef<HTMLDivElement | null>(null);
