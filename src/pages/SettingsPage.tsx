@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { FolderOpen, LogOut, Shield, Sliders, Sparkles, Store } from 'lucide-react';
+import { FolderOpen, LogOut, Shield, Sliders, Sparkles, Store, X } from 'lucide-react';
+import { CopyableUrlBox, SPOTIFY_REDIRECT_URI } from '@/components/common/CopyableUrlBox';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
@@ -88,6 +89,8 @@ export function SettingsPage() {
   const lyricOffsetMs = useCleflyricStore((s) => s.lyricOffsetMs);
   const setLyricOffsetMs = useCleflyricStore((s) => s.setLyricOffsetMs);
   const setRoute = useCleflyricStore((s) => s.setRoute);
+  const lastNonSettingsRoute = useCleflyricStore((s) => s.lastNonSettingsRoute);
+  const setOnboardingForceOpen = useCleflyricStore((s) => s.setOnboardingForceOpen);
   const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const themeCatalogSource = useCleflyricStore((s) => s.themeCatalogSource);
   const refreshThemeCatalog = useCleflyricStore((s) => s.refreshThemeCatalog);
@@ -115,6 +118,30 @@ export function SettingsPage() {
   const themeCatalogUrlFocusedRef = useRef(false);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const flowSpeedRef = useRef(settings.ambientLineFlowSpeed ?? 1.0);
+  const pointerDownOnBackdropRef = useRef(false);
+
+  const closeSettings = () => setRoute(lastNonSettingsRoute);
+
+  const handleBackdropPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0 || e.target !== e.currentTarget) {
+      pointerDownOnBackdropRef.current = false;
+      return;
+    }
+    if (typeof document !== 'undefined' && document.querySelector('[data-glass-popup]')) {
+      pointerDownOnBackdropRef.current = false;
+      return;
+    }
+    pointerDownOnBackdropRef.current = true;
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (pointerDownOnBackdropRef.current && e.target === e.currentTarget) {
+      pointerDownOnBackdropRef.current = false;
+      closeSettings();
+      return;
+    }
+    pointerDownOnBackdropRef.current = false;
+  };
 
   useEffect(() => {
     flowSpeedRef.current = settings.ambientLineFlowSpeed ?? 1.0;
@@ -227,13 +254,28 @@ export function SettingsPage() {
   };
 
   return (
-    <section className="relative z-10 h-full w-full overflow-x-hidden overflow-y-auto px-4 sm:px-6 lg:px-10 xl:px-16 pt-5 pb-44">
+    <section
+      onPointerDown={handleBackdropPointerDown}
+      onClick={handleBackdropClick}
+      className="relative z-10 h-full w-full overflow-x-hidden overflow-y-auto px-4 sm:px-6 lg:px-10 xl:px-16 pt-5 pb-44"
+    >
       <div className="mx-auto max-w-3xl space-y-6 pb-8">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.3em] text-violet-glow mb-2">
-            Preferences
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">Settings</h1>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-violet-glow mb-2">
+              Preferences
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">Settings</h1>
+          </div>
+          <button
+            type="button"
+            onClick={closeSettings}
+            aria-label="Close Settings"
+            title="Close Settings (Esc)"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-white/75 transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Music Sources Card (Spotify + YouTube Music) */}
@@ -354,9 +396,15 @@ export function SettingsPage() {
                 void updateSettings({ spotifyClientId: clientIdDraft }, { persist: true });
               }}
               placeholder="Set via SPOTIFY_CLIENT_ID in .env or enter here"
-              className="w-full rounded-xl border border-white/12 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-violet-electric focus:outline-none transition-colors duration-200"
+              className="w-full rounded-xl border border-white/12 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-violet-electric focus:outline-none transition-colors duration-200 select-text"
             />
           </div>
+
+          <CopyableUrlBox
+            compact
+            url={SPOTIFY_REDIRECT_URI}
+            label="Redirect URI (add in Spotify Developer Dashboard)"
+          />
         </div>
 
         {/* Visual & Theme Preferences */}
@@ -922,10 +970,11 @@ export function SettingsPage() {
 
           <p className="text-xs text-white/55 leading-relaxed">
             {installedDefs.length} installed ({installedThemes.length} downloaded
-            {downloadedBytes > 0 ? ` • ${formatThemeBytes(downloadedBytes)}` : ''}). Point this
-            to your GitHub Releases <code className="font-mono text-white/80">catalog.json</code>{' '}
-            URL to download themes directly from GitHub at zero cost, or leave blank to use local{' '}
-            <code className="font-mono text-white/80">theme-packs/</code>.
+            {downloadedBytes > 0 ? ` • ${formatThemeBytes(downloadedBytes)}` : ''}). Leave blank
+            to use the default official GitHub Releases catalog (or local{' '}
+            <code className="font-mono text-white/80">theme-packs/</code> in development), or
+            override with a custom <code className="font-mono text-white/80">catalog.json</code>{' '}
+            URL.
           </p>
 
           <div>
@@ -955,7 +1004,7 @@ export function SettingsPage() {
                   { persist: true }
                 ).then(() => refreshThemeCatalog());
               }}
-              placeholder="https://github.com/<owner>/<repo>/releases/download/themes-v1/catalog.json (blank = local packs)"
+              placeholder="https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases/download/themes-v1/catalog.json"
               className="w-full rounded-xl border border-white/12 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-violet-electric focus:outline-none transition-colors duration-200"
             />
           </div>
@@ -997,18 +1046,27 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <GlassActionButton
-            aria-label="Check for Updates"
-            size="md"
-            material="tinted"
-            className="bg-neutral-900 text-white"
-            pendingLabel="Checking"
-            successLabel="Up to date"
-            resetAfter={3000}
-            onAction={handleCheckUpdates}
-          >
-            Check for Updates
-          </GlassActionButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <GlassButton
+              size="sm"
+              material="clear"
+              onClick={() => setOnboardingForceOpen(true)}
+            >
+              Setup Guide
+            </GlassButton>
+            <GlassActionButton
+              aria-label="Check for Updates"
+              size="md"
+              material="tinted"
+              className="bg-neutral-900 text-white"
+              pendingLabel="Checking"
+              successLabel="Up to date"
+              resetAfter={3000}
+              onAction={handleCheckUpdates}
+            >
+              Check for Updates
+            </GlassActionButton>
+          </div>
 
           {updateMsg && (
             <p className="w-full text-xs text-violet-glow/90 pt-1">{updateMsg}</p>

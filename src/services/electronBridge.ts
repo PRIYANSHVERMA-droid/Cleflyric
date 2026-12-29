@@ -37,5 +37,6 @@ export const DEFAULT_CLIENT_SETTINGS = {
   ambientLineFlowSpeed: 1.0,
   ambientLineBeatSync: true,
   showStartupAnimation: true,
+  onboardingCompleted: false,
   themeCatalogUrl: '',
 };

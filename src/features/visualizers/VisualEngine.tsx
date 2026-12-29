@@ -22,11 +22,8 @@ const AmbientScene = lazy(() => import('./scenes/AmbientScene'));
 const LyricsBackdropScene = lazy(() => import('./scenes/LyricsBackdropScene'));
 const PartyScene = lazy(() => import('./scenes/PartyScene'));
 const StarScene = lazy(() => import('./scenes/StarScene'));
-const ParticleDissolveStage = lazy(() =>
-  import('@/features/lyrics/ParticleDissolveStage').then((m) => ({ default: m.ParticleDissolveStage }))
-);
-const LyricCinemaStage = lazy(() =>
-  import('@/features/lyrics/LyricCinemaStage').then((m) => ({ default: m.LyricCinemaStage }))
+const KineticFlowStage = lazy(() =>
+  import('@/features/lyrics/KineticFlowStage').then((m) => ({ default: m.KineticFlowStage }))
 );
 
 interface VisualEngineProps {
@@ -137,8 +134,7 @@ export const VisualEngine = memo(function VisualEngine({
   const [ambientVideoReady, setAmbientVideoReady] = useState(false);
 
   const isCustomStageTheme =
-    effectiveMode === 'particle-dissolve' ||
-    effectiveMode === 'lyric-cinema' ||
+    effectiveMode === 'kinetic-flow' ||
     installedTheme?.renderKind === 'stage';
   const preserveCamera =
     effectiveMode === 'party' || Boolean(installedTheme?.customCamera);
@@ -230,10 +226,8 @@ export const VisualEngine = memo(function VisualEngine({
           className="absolute inset-0 will-change-[opacity]"
         >
           <Suspense fallback={<div className="pointer-events-none absolute inset-0" style={{ background: backdropGradient }} />}>
-            {effectiveMode === 'particle-dissolve' ? (
-              <ParticleDissolveStage />
-            ) : effectiveMode === 'lyric-cinema' ? (
-              <LyricCinemaStage />
+            {effectiveMode === 'kinetic-flow' ? (
+              <KineticFlowStage />
             ) : installedTheme ? (
               <DynamicStageTheme key={installedTheme.id} themeRecord={installedTheme} />
             ) : null}

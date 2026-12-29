@@ -38,7 +38,7 @@ import {
 } from '@/utils/themeRegistry';
 
 type PageTab = 'installed' | 'store';
-type StoreFilter = 'all' | 'available' | 'installed' | 'audio' | 'low-gpu';
+type StoreFilter = 'all' | 'available' | 'installed' | 'preview' | 'audio' | 'low-gpu';
 
 export function VisualizersPage() {
   const api = getElectronAPI();
@@ -120,12 +120,18 @@ export function VisualizersPage() {
     [downloadableCatalog, installedById]
   );
 
+  const previewCount = useMemo(
+    () => downloadableCatalog.filter((entry) => Boolean(entry.inDevelopment)).length,
+    [downloadableCatalog]
+  );
+
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return downloadableCatalog.filter((entry) => {
       const isInstalled = installedById.has(entry.id);
       if (storeFilter === 'available' && isInstalled) return false;
       if (storeFilter === 'installed' && !isInstalled) return false;
+      if (storeFilter === 'preview' && !entry.inDevelopment) return false;
       if (storeFilter === 'audio' && !entry.supportsAudioReactivity) return false;
       if (storeFilter === 'low-gpu' && entry.performanceCost !== 'low') return false;
       if (!q) return true;
@@ -287,6 +293,11 @@ export function VisualizersPage() {
                         )}
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
                           {active && <GlassBadge>Live</GlassBadge>}
+                          {exp.inDevelopment && (
+                            <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-medium text-amber-200">
+                              In Development &bull; Preview
+                            </span>
+                          )}
                           <span className="rounded-full border border-white/12 bg-black/30 px-2.5 py-0.5 text-[10px] font-medium text-white/75">
                             {exp.isBuiltIn ? 'Built-in' : 'Downloaded'}
                           </span>
@@ -448,6 +459,9 @@ export function VisualizersPage() {
                       id: 'installed',
                       label: `Installed (${downloadableCatalog.length - availableCount})`,
                     },
+                    ...(previewCount > 0
+                      ? [{ id: 'preview' as const, label: `Preview (${previewCount})` }]
+                      : []),
                     { id: 'audio', label: 'Audio Reactive' },
                     { id: 'low-gpu', label: 'Low GPU' },
                   ] as const
@@ -554,6 +568,11 @@ export function VisualizersPage() {
                             <Icon className="h-5 w-5 text-white" />
                           </div>
                           <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            {entry.inDevelopment && (
+                              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-medium text-amber-200">
+                                In Development &bull; Preview
+                              </span>
+                            )}
                             <span className="rounded-full border border-white/12 bg-black/30 px-2.5 py-0.5 font-mono text-[10px] text-white/75">
                               {formatThemeBytes(entry.sizeBytes)}
                             </span>
@@ -600,6 +619,12 @@ export function VisualizersPage() {
                             v{entry.version}
                           </span>
                         </div>
+
+                        {entry.inDevelopment && (
+                          <p className="mt-3 rounded-xl border border-amber-400/20 bg-amber-500/[0.08] px-3 py-2 text-[11px] leading-relaxed text-amber-100/85">
+                            Early preview &mdash; this theme is still in development, but you can download and try it now.
+                          </p>
+                        )}
                       </div>
 
                       <div className="relative z-10 mt-5 border-t border-white/[0.08] pt-4 space-y-2.5">
@@ -857,7 +882,7 @@ export function VisualizersPage() {
           {sakuraInstalled && (
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
-                Cherry Blossom Atmosphere
+                Sakura Atmosphere
               </p>
               <div className="flex flex-wrap gap-2">
                 {(

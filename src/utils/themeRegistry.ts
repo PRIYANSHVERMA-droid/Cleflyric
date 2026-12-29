@@ -84,6 +84,7 @@ export interface ThemeDefinition {
   hasLyricsOverlayComponent?: boolean;
   version?: string;
   sizeBytes?: number;
+  inDevelopment?: boolean;
 }
 
 export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
@@ -180,35 +181,17 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     isInteractive: true,
   },
   {
-    id: 'particle-dissolve',
-    label: 'Particle Dissolve',
-    shortLabel: 'Dissolve',
-    title: 'PARTICLE DISSOLVE',
-    subtitle: 'Turbulent Stardust & Kinetic Typography',
+    id: 'kinetic-flow',
+    label: 'Kinetic Flow',
+    shortLabel: 'Kinetic',
+    title: 'KINETIC FLOW',
+    subtitle: 'Liquid-Glass Flow Backdrop, 3D Z-Tunnel & Monochrome Glyphs',
     description:
-      'Bold wide-tracked lyrics floating in a swirling cyan and violet particle field that dissolves on every line change.',
-    tags: ['Kinetic Type', 'Particle Flow', 'Beat Sync'],
-    tintClass: 'from-cyan-500/20 via-violet-800/15 to-transparent',
-    iconName: 'Sparkles',
-    icon: Sparkles,
-    supportsLyricsOverlay: true,
-    supportsAudioReactivity: true,
-    performanceCost: 'medium',
-    isBuiltIn: true,
-    renderKind: 'stage',
-  },
-  {
-    id: 'lyric-cinema',
-    label: 'Lyric Cinema',
-    shortLabel: 'Cinema',
-    title: 'LYRIC CINEMA',
-    subtitle: '5-Act Story Card, Glass Shatter & Neon Finale',
-    description:
-      'A cinematic 5-act music film unique to every song: scrolling lyric wall with a frosted iMessage card, triangular glass shatter, procedural twilight worlds, fiery climax title, and a neon monochrome finale with a macro eye and reflected script outro.',
-    tags: ['5-Act Film', 'Glass Shatter', 'Unique Per Song'],
-    tintClass: 'from-rose-600/24 via-fuchsia-600/16 to-amber-500/10',
-    iconName: 'Film',
-    icon: Film,
+      'Glossy WebGL liquid-glass flow refracting vibrant album art behind critically-damped 3D Z-tunnel lyrics with pre-blurred GPU motion-blur trails, solid white monochrome glyphs, in-between emojis, and beat-flowing edge light.',
+    tags: ['Liquid Glass', '3D Z-Tunnel', 'Monochrome Glyphs'],
+    tintClass: 'from-rose-500/20 via-amber-500/12 to-transparent',
+    iconName: 'Flame',
+    icon: Flame,
     supportsLyricsOverlay: true,
     supportsAudioReactivity: true,
     performanceCost: 'medium',
@@ -252,6 +235,7 @@ export function catalogEntryToThemeDefinition(
     hasLyricsOverlayComponent: entry.hasLyricsOverlayComponent,
     version: entry.version,
     sizeBytes: entry.sizeBytes,
+    inDevelopment: entry.inDevelopment,
   };
 }
 

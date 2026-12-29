@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, ExternalLink, LogOut, Music2, ShieldCheck, Wifi } from 'lucide-react';
+import { CopyableUrlBox, SPOTIFY_REDIRECT_URI } from '@/components/common/CopyableUrlBox';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { toast } from '@/components/liquid-glass/glass-toast';
@@ -369,20 +370,23 @@ export function ConnectSpotifyPage({ onConnected }: ConnectSpotifyPageProps) {
                   placeholder="Enter your Spotify Developer Client ID"
                   className="w-full rounded-xl border border-white/12 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/30 focus:border-violet-electric focus:outline-none transition-colors duration-200"
                 />
-                <p className="mt-2 text-[11px] text-white/50 flex flex-wrap items-center justify-between gap-2">
-                  <span>Redirect URI: http://127.0.0.1:43821/callback</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const url = 'https://developer.spotify.com/dashboard';
-                      if (api) void api.system.openExternal(url);
-                      else window.open(url, '_blank', 'noopener,noreferrer');
-                    }}
-                    className="inline-flex items-center gap-1 text-violet-glow hover:underline"
-                  >
-                    Spotify Dashboard <ExternalLink className="h-3 w-3" />
-                  </button>
-                </p>
+                <div className="mt-3 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/55">
+                    <span>Add this Redirect URI in your Spotify app settings</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = 'https://developer.spotify.com/dashboard';
+                        if (api) void api.system.openExternal(url);
+                        else window.open(url, '_blank', 'noopener,noreferrer');
+                      }}
+                      className="inline-flex items-center gap-1 text-violet-glow hover:underline"
+                    >
+                      Spotify Dashboard <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <CopyableUrlBox compact url={SPOTIFY_REDIRECT_URI} label="Spotify Redirect URI" />
+                </div>
               </div>
             )}
 

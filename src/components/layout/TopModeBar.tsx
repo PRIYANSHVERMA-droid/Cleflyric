@@ -60,6 +60,7 @@ export function TopModeBar() {
   const route = useCleflyricStore((s) => s.route);
   const visualizer = useCleflyricStore((s) => s.visualizer);
   const setVisualizer = useCleflyricStore((s) => s.setVisualizer);
+  const setLyricsStyle = useCleflyricStore((s) => s.setLyricsStyle);
   const setRoute = useCleflyricStore((s) => s.setRoute);
   const windowState = useCleflyricStore((s) => s.windowState);
   const hideInFullscreen = useCleflyricStore(selectShouldHideFullscreenHud);
@@ -160,6 +161,7 @@ export function TopModeBar() {
     const mode = next as VisualizerMode;
     setVisualizer(mode);
     if (mode === 'lyrics') {
+      setLyricsStyle('editorial');
       setRoute('lyrics');
     } else if (route !== 'now-playing') {
       setRoute('now-playing');

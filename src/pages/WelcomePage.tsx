@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Disc3, Flame, Globe2, ListMusic, MicVocal, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Disc3, Flame, Globe2, ListMusic, MicVocal, Sparkles, Star, Zap } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { CleflyricLogo } from '@/components/ui/CleflyricLogo';
 import { useCleflyricStore } from '@/store/useCleflyricStore';
@@ -8,9 +8,10 @@ import { VisualizerMode } from '@/types/cleflyric';
 const QUICK_MODES: Array<{ id: VisualizerMode; label: string; subtitle: string; icon: typeof Star }> = [
   { id: 'star', label: 'Star Galaxy', subtitle: 'Beat-reactive constellations & meteors', icon: Star },
   { id: 'universe', label: '3D Universe', subtitle: 'Liquid chrome & monoliths', icon: Globe2 },
-  { id: 'party', label: 'Party Vortex', subtitle: 'Neon torus & pulse lights', icon: Flame },
+  { id: 'party', label: 'Party Vortex', subtitle: 'Neon torus & pulse lights', icon: Zap },
   { id: 'ambient', label: 'Ambient', subtitle: 'Weightless Fresnel spheres', icon: Sparkles },
   { id: 'lyrics', label: 'Lyrics Stage', subtitle: 'Synced editorial typography', icon: MicVocal },
+  { id: 'kinetic-flow', label: 'Kinetic Flow', subtitle: 'Liquid-glass flow & 3D Z-tunnel lyrics', icon: Flame },
 ];
 
 export function WelcomePage() {

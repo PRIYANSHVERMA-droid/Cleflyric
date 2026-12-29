@@ -6,6 +6,7 @@ import { FullscreenAura } from '@/components/layout/FullscreenAura';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { shouldShowStartupSplash, StartupSplash } from '@/components/layout/StartupSplash';
 import { TopModeBar } from '@/components/layout/TopModeBar';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { GlobalSearchModal } from '@/components/playback/GlobalSearchModal';
 import { MiniPlayerOverlay } from '@/components/playback/MiniPlayerOverlay';
 import { PlaybackDock } from '@/components/playback/PlaybackDock';
@@ -62,6 +63,7 @@ function CleflyricShell() {
   const route = useCleflyricStore((s) => s.route);
   const setRoute = useCleflyricStore((s) => s.setRoute);
   const visualizer = useCleflyricStore((s) => s.visualizer);
+  const lyricsStyle = useCleflyricStore((s) => s.lyricsStyle);
   const activeProvider = useCleflyricStore((s) => s.activeProvider);
   const setShuffleOn = useCleflyricStore((s) => s.setShuffleOn);
   const setRepeatState = useCleflyricStore((s) => s.setRepeatState);
@@ -82,6 +84,10 @@ function CleflyricShell() {
   const miniPlayer = useCleflyricStore((s) => s.miniPlayer);
   const searchOpen = useCleflyricStore((s) => s.searchOpen);
   const queueOpen = useCleflyricStore((s) => s.queueOpen);
+  const onboardingCompleted = useCleflyricStore((s) => Boolean(s.settings.onboardingCompleted));
+  const onboardingForceOpen = useCleflyricStore((s) => s.onboardingForceOpen);
+  const setOnboardingForceOpen = useCleflyricStore((s) => s.setOnboardingForceOpen);
+  const updateSettings = useCleflyricStore((s) => s.updateSettings);
   const shouldHideHud = useCleflyricStore(selectShouldHideFullscreenHud);
   const connected = useCleflyricStore(
     (s) => s.connectionStatus.connected || s.ytMusicStatus.connected
@@ -100,6 +106,12 @@ function CleflyricShell() {
   useEffect(() => {
     void loadInstalledThemes().then(() => loadSettings());
   }, [loadInstalledThemes, loadSettings]);
+
+  useEffect(() => {
+    if (connected && !onboardingCompleted && !onboardingForceOpen) {
+      void updateSettings({ onboardingCompleted: true }, { persist: true });
+    }
+  }, [connected, onboardingCompleted, onboardingForceOpen, updateSettings]);
 
   useEffect(() => {
     if (!api) return;
@@ -331,8 +343,8 @@ function CleflyricShell() {
     route === 'welcome'
       ? 'star'
       : route === 'lyrics'
-        ? activeThemeDef?.supportsLyricsOverlay
-          ? visualizer
+        ? lyricsStyle === 'constellation'
+          ? 'star'
           : 'lyrics'
         : undefined;
 
@@ -350,6 +362,18 @@ function CleflyricShell() {
     setAppRevealed(true);
     setSplashActive(false);
   }, []);
+
+  const showOnboarding =
+    !splashActive && (onboardingForceOpen || (!onboardingCompleted && !connected));
+
+  const handleOnboardingComplete = useCallback(() => {
+    setOnboardingForceOpen(false);
+    if (connected) {
+      setRoute('now-playing');
+    } else {
+      setRoute('welcome');
+    }
+  }, [connected, setOnboardingForceOpen, setRoute]);
 
   const showSidebar = (route !== 'welcome' || connected) && !miniPlayer && !shouldHideHud;
   const contentLeftOffset = showSidebar && isMd ? sidebarWidth + SIDEBAR_GUTTER : 0;
@@ -495,6 +519,12 @@ function CleflyricShell() {
             />
           )}
         </AnimatePresence>
+
+        <OnboardingModal
+          open={showOnboarding}
+          onComplete={handleOnboardingComplete}
+          onConnected={refreshAll}
+        />
       </div>
     </MotionConfig>
   );

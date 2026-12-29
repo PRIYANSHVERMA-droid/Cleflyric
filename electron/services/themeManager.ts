@@ -34,6 +34,7 @@ export interface ThemeCatalogEntry {
   entry?: string;
   css?: string | null;
   assets?: string[];
+  inDevelopment?: boolean;
 }
 
 export interface ThemeCatalog {
@@ -72,9 +73,11 @@ const CORE_THEME_IDS = new Set([
   'lyrics',
   'star',
   'universe',
-  'particle-dissolve',
-  'lyric-cinema',
+  'kinetic-flow',
 ]);
+
+const DEFAULT_THEME_CATALOG_URL =
+  'https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases/download/themes-v1/catalog.json';
 
 const THEME_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024;
@@ -175,8 +178,7 @@ function findLocalThemePacksDir(): string | null {
 
 function resolveCatalogSource():
   | { source: 'remote'; url: string }
-  | { source: 'local'; dir: string }
-  | { source: 'empty' } {
+  | { source: 'local'; dir: string } {
   const settingsUrl = loadSettings().themeCatalogUrl?.trim() || '';
   if (settingsUrl && isAllowedCatalogUrl(settingsUrl)) {
     return { source: 'remote', url: settingsUrl };
@@ -185,11 +187,13 @@ function resolveCatalogSource():
   if (envUrl && isAllowedCatalogUrl(envUrl)) {
     return { source: 'remote', url: envUrl };
   }
-  const localDir = findLocalThemePacksDir();
-  if (localDir) {
-    return { source: 'local', dir: localDir };
+  if (!app.isPackaged) {
+    const localDir = findLocalThemePacksDir();
+    if (localDir) {
+      return { source: 'local', dir: localDir };
+    }
   }
-  return { source: 'empty' };
+  return { source: 'remote', url: DEFAULT_THEME_CATALOG_URL };
 }
 
 function isValidCatalog(data: unknown): data is ThemeCatalog {
@@ -200,16 +204,6 @@ function isValidCatalog(data: unknown): data is ThemeCatalog {
 
 export async function fetchThemeCatalog(): Promise<ThemeCatalogResponse> {
   const resolved = resolveCatalogSource();
-  if (resolved.source === 'empty') {
-    cachedCatalog = null;
-    return {
-      ok: true,
-      source: 'empty',
-      catalogUrl: null,
-      themes: [],
-      error: undefined,
-    };
-  }
 
   if (resolved.source === 'local') {
     try {

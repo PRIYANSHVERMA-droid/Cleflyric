@@ -49,10 +49,47 @@ const APP_SINGLETON_BY_PATH = new Map(
 const ALL_RUNTIME_KEYS = new Set([...SHARED_PACKAGES, ...APP_SINGLETONS.keys()]);
 
 /**
- * Downloadable Theme Pack Definitions (17 themes).
- * The 6 Core Themes (ambient, party, lyrics, star, universe, particle-dissolve) ship built-in.
+ * Downloadable Theme Pack Definitions (19 themes).
+ * The 6 Core Themes (ambient, party, lyrics, star, universe, kinetic-flow) ship built-in.
  */
 const DOWNLOADABLE_THEMES = [
+  {
+    id: 'particle-dissolve',
+    label: 'Particle Dissolve',
+    shortLabel: 'Dissolve',
+    title: 'PARTICLE DISSOLVE',
+    subtitle: 'Turbulent Stardust & Kinetic Typography',
+    description:
+      'Bold wide-tracked lyrics floating in a swirling cyan and violet particle field that dissolves on every line change.',
+    tags: ['Kinetic Type', 'Particle Flow', 'Beat Sync'],
+    tintClass: 'from-cyan-500/20 via-violet-800/15 to-transparent',
+    iconName: 'Sparkles',
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'medium',
+    renderKind: 'stage',
+    sourceFile: 'src/features/lyrics/ParticleDissolveStage.tsx',
+    exportName: 'ParticleDissolveStage',
+  },
+  {
+    id: 'lyric-cinema',
+    inDevelopment: true,
+    label: 'Lyric Cinema',
+    shortLabel: 'Cinema',
+    title: 'LYRIC CINEMA',
+    subtitle: '5-Act Story Card, Glass Shatter & Neon Finale',
+    description:
+      'A cinematic 5-act music film unique to every song: scrolling lyric wall with a frosted iMessage card, triangular glass shatter, procedural twilight worlds, fiery climax title, and a neon monochrome finale with a macro eye and reflected script outro.',
+    tags: ['5-Act Film', 'Glass Shatter', 'Unique Per Song'],
+    tintClass: 'from-rose-600/24 via-fuchsia-600/16 to-amber-500/10',
+    iconName: 'Film',
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'medium',
+    renderKind: 'stage',
+    sourceFile: 'src/features/lyrics/LyricCinemaStage.tsx',
+    exportName: 'LyricCinemaStage',
+  },
   {
     id: 'watercolor',
     label: 'Watercolor',
@@ -92,25 +129,6 @@ const DOWNLOADABLE_THEMES = [
     exportName: 'ScrapbookStage',
   },
   {
-    id: 'kinetic-flow',
-    version: '1.3.0',
-    label: 'Kinetic Flow',
-    shortLabel: 'Kinetic',
-    title: 'KINETIC FLOW',
-    subtitle: 'Liquid-Glass Flow Backdrop, 3D Z-Tunnel & Monochrome Glyphs',
-    description:
-      'Glossy WebGL liquid-glass flow refracting vibrant album art behind critically-damped 3D Z-tunnel lyrics with pre-blurred GPU motion-blur trails, solid white monochrome glyphs, in-between emojis, and beat-flowing edge light.',
-    tags: ['Liquid Glass', '3D Z-Tunnel', 'Monochrome Glyphs'],
-    tintClass: 'from-rose-500/20 via-amber-500/12 to-transparent',
-    iconName: 'Flame',
-    supportsLyricsOverlay: true,
-    supportsAudioReactivity: true,
-    performanceCost: 'medium',
-    renderKind: 'stage',
-    sourceFile: 'src/features/lyrics/KineticFlowStage.tsx',
-    exportName: 'KineticFlowStage',
-  },
-  {
     id: 'glyph-motion',
     label: 'Glyph Motion',
     shortLabel: 'Glyph',
@@ -131,6 +149,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'neon-cards',
+    inDevelopment: true,
     label: 'Neon Cards',
     shortLabel: 'Neon Cards',
     title: 'NEON CARDS',
@@ -187,6 +206,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'plasma-wave',
+    inDevelopment: true,
     label: 'Plasma Wave',
     shortLabel: 'Plasma',
     title: 'PLASMA WAVE',
@@ -205,6 +225,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'doom',
+    inDevelopment: true,
     label: 'Doom',
     shortLabel: 'Doom',
     title: 'DOOM',
@@ -247,6 +268,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'desktop-editorial',
+    inDevelopment: true,
     label: 'Editorial OS',
     shortLabel: 'Editorial OS',
     title: 'EDITORIAL OS',
@@ -266,6 +288,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'studio-ui',
+    inDevelopment: true,
     label: 'Studio UI',
     shortLabel: 'Studio UI',
     title: 'STUDIO UI',
@@ -303,6 +326,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'orbit-kinetic',
+    inDevelopment: true,
     label: 'Orbit Kinetic',
     shortLabel: 'Orbit',
     title: 'ORBIT KINETIC',
@@ -321,6 +345,7 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'hogwarts',
+    inDevelopment: true,
     label: 'Hogwarts',
     shortLabel: 'Hogwarts',
     title: 'HOGWARTS',
@@ -350,10 +375,10 @@ const DOWNLOADABLE_THEMES = [
   },
   {
     id: 'sakura',
-    version: '7.0.0',
-    label: 'Cherry Blossom',
+    version: '7.1.0',
+    label: 'Sakura',
     shortLabel: 'Sakura',
-    title: 'CHERRY BLOSSOM',
+    title: 'SAKURA',
     subtitle: 'Audio-Reactive 3D Stillwater Scene, Planar-Reflection Lake & Falling Petals',
     description:
       'A cherry tree reflected in a mountain lake. Follow the beat through drifting petals, rainfall and lantern light, or choose a quiet view from ten camera angles.',
@@ -783,6 +808,7 @@ async function buildSingleTheme(theme) {
       ...(theme.usesGlyphViewport ? { usesGlyphViewport: true } : {}),
       ...(theme.customCamera ? { customCamera: true } : {}),
       ...(theme.hasLyricsOverlayComponent ? { hasLyricsOverlayComponent: true } : {}),
+      ...(theme.inDevelopment ? { inDevelopment: true } : {}),
       entry: 'theme.mjs',
       css: emittedCss,
       assets: packedAssets,

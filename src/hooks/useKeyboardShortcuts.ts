@@ -74,6 +74,7 @@ export function useKeyboardShortcuts(
           break;
         case 'viz-lyrics':
           setVisualizer('lyrics');
+          useCleflyricStore.getState().setLyricsStyle('editorial');
           setRoute('lyrics');
           break;
         case 'viz-universe':
@@ -82,6 +83,10 @@ export function useKeyboardShortcuts(
           break;
         case 'viz-star':
           setVisualizer('star');
+          setRoute('now-playing');
+          break;
+        case 'viz-kinetic-flow':
+          setVisualizer('kinetic-flow');
           setRoute('now-playing');
           break;
         case 'open-settings':
@@ -125,8 +130,19 @@ export function useKeyboardShortcuts(
 
       if (e.metaKey || e.ctrlKey || e.altKey || inInput) return;
 
-      if (e.key === 'Escape' && useCleflyricStore.getState().windowState.isFullScreen) {
-        void toggleAppFullscreen();
+      if (e.key === 'Escape') {
+        const state = useCleflyricStore.getState();
+        if (
+          state.route === 'settings' &&
+          !state.searchOpen &&
+          !document.querySelector('[data-glass-popup]')
+        ) {
+          state.setRoute(state.lastNonSettingsRoute);
+          return;
+        }
+        if (state.windowState.isFullScreen) {
+          void toggleAppFullscreen();
+        }
       } else if (e.key === '/') {
         e.preventDefault();
         useCleflyricStore.getState().setSearchOpen(true);
@@ -143,12 +159,16 @@ export function useKeyboardShortcuts(
         if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
       } else if (e.key === '3') {
         setVisualizer('lyrics');
+        useCleflyricStore.getState().setLyricsStyle('editorial');
         setRoute('lyrics');
       } else if (e.key === '4') {
         setVisualizer('universe');
         if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
       } else if (e.key === '5') {
         setVisualizer('star');
+        if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
+      } else if (e.key === '6') {
+        setVisualizer('kinetic-flow');
         if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
       } else if (e.key === ' ') {
         if (

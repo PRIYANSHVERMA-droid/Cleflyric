@@ -42,6 +42,7 @@ export interface StoredSettings {
   ambientLineFlowSpeed: number;
   ambientLineBeatSync: boolean;
   showStartupAnimation: boolean;
+  onboardingCompleted: boolean;
   themeCatalogUrl: string;
 }
 
@@ -69,6 +70,7 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   ambientLineFlowSpeed: 1.0,
   ambientLineBeatSync: true,
   showStartupAnimation: true,
+  onboardingCompleted: false,
   themeCatalogUrl: '',
 };
 
@@ -153,10 +155,20 @@ export function saveSettings(partial: Partial<StoredSettings>): StoredSettings {
       typeof partial.ambientLineBeatSync === 'boolean'
         ? partial.ambientLineBeatSync
         : current.ambientLineBeatSync,
+    ambientLineStyle:
+      partial.ambientLineStyle === 'mist' ||
+      partial.ambientLineStyle === 'led' ||
+      partial.ambientLineStyle === 'hybrid'
+        ? partial.ambientLineStyle
+        : current.ambientLineStyle,
     showStartupAnimation:
       typeof partial.showStartupAnimation === 'boolean'
         ? partial.showStartupAnimation
         : current.showStartupAnimation,
+    onboardingCompleted:
+      typeof partial.onboardingCompleted === 'boolean'
+        ? partial.onboardingCompleted
+        : current.onboardingCompleted,
     themeCatalogUrl:
       typeof partial.themeCatalogUrl === 'string'
         ? partial.themeCatalogUrl.trim()

@@ -160,6 +160,11 @@ function buildAppMenu(): void {
           accelerator: 'CmdOrCtrl+5',
           click: () => sendShortcut('viz-star'),
         },
+        {
+          label: 'Kinetic Flow',
+          accelerator: 'CmdOrCtrl+6',
+          click: () => sendShortcut('viz-kinetic-flow'),
+        },
       ],
     },
     {
@@ -247,6 +252,10 @@ function createTray(): void {
         label: 'Visualizer: Star Mode',
         click: () => sendShortcut('viz-star'),
       },
+      {
+        label: 'Visualizer: Kinetic Flow',
+        click: () => sendShortcut('viz-kinetic-flow'),
+      },
       { type: 'separator' },
       {
         label: 'Quit CLEFLYRIC',
@@ -277,8 +286,8 @@ function createMainWindow(): void {
     width: 1440,
     height: 900,
     useContentSize: true,
-    frame: process.platform !== 'win32',
-    roundedCorners: process.platform !== 'win32',
+    frame: process.platform === 'darwin',
+    roundedCorners: process.platform === 'darwin',
     minWidth: 760,
     minHeight: 560,
     backgroundColor: '#05040a',

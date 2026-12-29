@@ -1,5 +1,3 @@
-import { setGlyphViewport } from '@/features/lyrics/glyphViewport';
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Copy, Headphones, MicVocal, Minus, Plus, Sparkles, Star } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -11,7 +9,6 @@ import { StarLyricsStage } from '@/features/lyrics/StarLyricsStage';
 import { useLyricsQuery } from '@/hooks/useLyricsQuery';
 import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { StarFormationOverride } from '@/types/cleflyric';
-import { findThemeDefinition } from '@/utils/themeRegistry';
 
 const LYRICS_STYLE_OPTIONS = [
   { value: 'editorial', label: 'Editorial', icon: <MicVocal /> },
@@ -21,19 +18,16 @@ const LYRICS_STYLE_OPTIONS = [
 export function LyricsPage() {
   const track = useCleflyricStore((s) => s.playback.track);
   const visualizer = useCleflyricStore((s) => s.visualizer);
-  const installedThemes = useCleflyricStore((s) => s.installedThemes);
   const setVisualizer = useCleflyricStore((s) => s.setVisualizer);
   const setRoute = useCleflyricStore((s) => s.setRoute);
+  const styleMode = useCleflyricStore((s) => s.lyricsStyle);
+  const setStyleMode = useCleflyricStore((s) => s.setLyricsStyle);
   const lyricOffsetMs = useCleflyricStore((s) => s.lyricOffsetMs);
   const setLyricOffsetMs = useCleflyricStore((s) => s.setLyricOffsetMs);
   const starFormationOverride = useCleflyricStore((s) => s.starFormationOverride);
   const setStarFormationOverride = useCleflyricStore((s) => s.setStarFormationOverride);
   const hideHud = useCleflyricStore(selectShouldHideFullscreenHud);
   const { data: lyrics } = useLyricsQuery();
-
-  const usesStageViewport = Boolean(
-    findThemeDefinition(visualizer, installedThemes)?.usesGlyphViewport
-  );
 
   const handleCopyLyrics = async () => {
     if (!lyrics || lyrics.lines.length === 0) return;
@@ -46,13 +40,8 @@ export function LyricsPage() {
     }
   };
 
-  const [styleMode, setStyleMode] = useState<'editorial' | 'constellation'>(
-    visualizer === 'star' ? 'constellation' : 'editorial'
-  );
-
   const handleStyleChange = (next: 'editorial' | 'constellation') => {
     setStyleMode(next);
-    setVisualizer(next === 'constellation' ? 'star' : 'lyrics');
   };
 
   if (!track) {
@@ -156,7 +145,7 @@ export function LyricsPage() {
           <GlassTabs
             aria-label="Lyrics layout style"
             size="sm"
-            value={usesStageViewport ? null : styleMode}
+            value={styleMode}
             onValueChange={(v) => handleStyleChange(v as 'editorial' | 'constellation')}
             highlightClassName="bg-violet-600"
             options={LYRICS_STYLE_OPTIONS}
@@ -176,7 +165,7 @@ export function LyricsPage() {
         </div>
       </div>
 
-      {!usesStageViewport && styleMode === 'constellation' && (
+      {styleMode === 'constellation' && (
         <div className="mx-auto mb-3 flex w-full max-w-5xl flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
             Star Formation:
@@ -200,9 +189,7 @@ export function LyricsPage() {
 
       {/* Lyrics Body */}
       <div className="mx-auto flex flex-1 min-h-0 w-full max-w-5xl flex-col">
-        {usesStageViewport ? (
-          <div ref={setGlyphViewport} className="relative flex-1 min-h-0 pointer-events-none" />
-        ) : styleMode === 'constellation' ? (
+        {styleMode === 'constellation' ? (
           <div className="relative flex-1 min-h-0 w-full rounded-[24px] border border-white/10 bg-black/25 overflow-hidden">
             <StarLyricsStage withBackdrop={false} />
           </div>

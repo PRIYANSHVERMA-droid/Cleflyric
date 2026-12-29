@@ -44,6 +44,23 @@ const STORAGE_TOP_BAR_THEMES_KEY = 'cleflyric_top_bar_themes_v1';
 const STORAGE_LYRIC_OFFSET_KEY = 'cleflyric_lyric_offset_ms_v1';
 const STORAGE_ELEMENTS_SUBMODE_KEY = 'cleflyric:elements-submode';
 const STORAGE_STARTUP_ANIM_KEY = 'cleflyric_show_startup_animation_v1';
+const STORAGE_ONBOARDING_KEY = 'cleflyric_onboarding_completed_v1';
+
+function loadStoredOnboardingCompleted(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_ONBOARDING_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function saveStoredOnboardingCompleted(completed: boolean): void {
+  try {
+    localStorage.setItem(STORAGE_ONBOARDING_KEY, String(completed));
+  } catch {
+    // Ignore storage restrictions
+  }
+}
 
 function loadStoredStartupAnimation(): boolean {
   try {
@@ -109,7 +126,7 @@ const DEFAULT_TOP_BAR_THEMES: VisualizerMode[] = [
   'lyrics',
   'star',
   'universe',
-  'particle-dissolve',
+  'kinetic-flow',
 ];
 
 function loadStoredTopBarThemes(): VisualizerMode[] {
@@ -231,7 +248,9 @@ interface CleflyricStoreState {
   hudVisible: boolean;
   queueOpen: boolean;
   searchOpen: boolean;
+  onboardingForceOpen: boolean;
   miniPlayer: boolean;
+  lyricsStyle: 'editorial' | 'constellation';
   lyricOffsetMs: number;
   starFormationOverride: StarFormationOverride;
   partyStageMode: 'tunnel' | 'stage' | 'gold';
@@ -268,7 +287,9 @@ interface CleflyricStoreState {
   setHudVisible: (visible: boolean) => void;
   setQueueOpen: (open: boolean) => void;
   setSearchOpen: (open: boolean) => void;
+  setOnboardingForceOpen: (open: boolean) => void;
   setMiniPlayer: (enabled: boolean) => void;
+  setLyricsStyle: (style: 'editorial' | 'constellation') => void;
   setLyricOffsetMs: (offsetMs: number) => void;
   setStarFormationOverride: (formation: StarFormationOverride) => void;
   setPartyStageMode: (mode: 'tunnel' | 'stage' | 'gold') => void;
@@ -335,7 +356,9 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
   hudVisible: true,
   queueOpen: false,
   searchOpen: false,
+  onboardingForceOpen: false,
   miniPlayer: false,
+  lyricsStyle: 'editorial',
   lyricOffsetMs: loadStoredLyricOffsetMs(),
   starFormationOverride: 'auto',
   partyStageMode: 'tunnel',
@@ -363,6 +386,7 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
   settings: {
     ...DEFAULT_CLIENT_SETTINGS,
     showStartupAnimation: loadStoredStartupAnimation(),
+    onboardingCompleted: loadStoredOnboardingCompleted(),
   },
   activeProvider: 'spotify',
   connectionStatus: {
@@ -426,7 +450,11 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
 
   setSearchOpen: (searchOpen) => set({ searchOpen }),
 
+  setOnboardingForceOpen: (onboardingForceOpen) => set({ onboardingForceOpen }),
+
   setMiniPlayer: (miniPlayer) => set({ miniPlayer }),
+
+  setLyricsStyle: (lyricsStyle) => set({ lyricsStyle }),
 
   setLyricOffsetMs: (lyricOffsetMs) => {
     const normalized = normalizeLyricOffsetMs(lyricOffsetMs);
@@ -919,8 +947,13 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
         typeof rawSettings.showStartupAnimation === 'boolean'
           ? rawSettings.showStartupAnimation
           : loadStoredStartupAnimation(),
+      onboardingCompleted:
+        typeof rawSettings.onboardingCompleted === 'boolean'
+          ? rawSettings.onboardingCompleted
+          : loadStoredOnboardingCompleted(),
     };
     saveStoredStartupAnimation(settings.showStartupAnimation);
+    saveStoredOnboardingCompleted(Boolean(settings.onboardingCompleted));
     const installed = get().installedThemes;
     const validDefault =
       !get().installedThemesLoaded ||
@@ -941,6 +974,9 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
     if (typeof partial.showStartupAnimation === 'boolean') {
       saveStoredStartupAnimation(partial.showStartupAnimation);
     }
+    if (typeof partial.onboardingCompleted === 'boolean') {
+      saveStoredOnboardingCompleted(partial.onboardingCompleted);
+    }
     set({ settings: optimistic });
     if (api && persist) {
       const saved = await api.settings.update(partial);
@@ -950,8 +986,21 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
           : typeof partial.showStartupAnimation === 'boolean'
             ? partial.showStartupAnimation
             : get().settings.showStartupAnimation;
+      const nextOnboarding =
+        typeof saved.onboardingCompleted === 'boolean'
+          ? saved.onboardingCompleted
+          : typeof partial.onboardingCompleted === 'boolean'
+            ? partial.onboardingCompleted
+            : Boolean(get().settings.onboardingCompleted);
       saveStoredStartupAnimation(nextStartup);
-      set({ settings: { ...saved, showStartupAnimation: nextStartup } });
+      saveStoredOnboardingCompleted(nextOnboarding);
+      set({
+        settings: {
+          ...saved,
+          showStartupAnimation: nextStartup,
+          onboardingCompleted: nextOnboarding,
+        },
+      });
     }
     if (partial.themePreset) {
       if (get().colorLock) {

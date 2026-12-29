@@ -9,6 +9,7 @@ files:
   - dist/**/*
   - '!dist/hogwarts/**'
   - '!dist/images/doom-*.png'
+  - '!dist/sakura/**'
   - dist-electron/**/*
   - assets/**/*
   - package.json

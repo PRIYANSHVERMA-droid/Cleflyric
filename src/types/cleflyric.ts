@@ -4,14 +4,14 @@ export type CoreVisualizerMode =
   | 'lyrics'
   | 'universe'
   | 'star'
-  | 'particle-dissolve'
-  | 'lyric-cinema';
+  | 'kinetic-flow';
 
 export type KnownVisualizerMode =
   | CoreVisualizerMode
+  | 'particle-dissolve'
+  | 'lyric-cinema'
   | 'watercolor'
   | 'scrapbook'
-  | 'kinetic-flow'
   | 'glyph-motion'
   | 'neon-cards'
   | 'desktop-editorial'
@@ -59,6 +59,7 @@ export interface ThemeCatalogEntry {
   entry?: string;
   css?: string | null;
   assets?: string[];
+  inDevelopment?: boolean;
 }
 
 export interface ThemeCatalog {
@@ -282,6 +283,7 @@ export interface CleflyricSettings {
   ambientLineFlowSpeed: number; // 0.2 to 2.5
   ambientLineBeatSync: boolean;
   showStartupAnimation: boolean;
+  onboardingCompleted?: boolean;
   themeCatalogUrl: string;
 }
 

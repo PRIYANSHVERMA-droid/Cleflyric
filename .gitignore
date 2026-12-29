@@ -1,23 +1,33 @@
+# Dependencies & build outputs
 node_modules/
 dist/
-build/
+dist-electron/
+release/
+build/*
+!build/icon.png
+
+# Environment & secrets
 .env
 .env.*
 !.env.example
+
+# OS & editor files
 .DS_Store
 *.log
 .vite/
+.vscode/
+
+# Local AI/agent tooling & scratch scripts
 .agents/
-.vcode/
-release/
-dist/
-node_modules/
+skills-lock.json
+.wave-smoke.cjs
 
 # Local 3D intro, film & animation projects
 cleflyric-3d-intro/
 cleflyric-ai-film/
+cleflyric-ad/
+cleflyric-cinema/
 logo-animation/
 
 # Generated downloadable theme pack archives
 theme-packs/
-

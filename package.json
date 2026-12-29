@@ -2,9 +2,14 @@
   "name": "cleflyric",
   "productName": "CLEFLYRIC",
   "version": "1.0.0",
-  "description": "CLEFLYRIC — Your Music. Your Visual Universe. An immersive desktop music visualization experience for macOS and Windows.",
+  "description": "CLEFLYRIC — Your Music. Your Visual Universe. An immersive desktop music visualization experience for macOS, Windows, and Linux.",
   "author": "CLEFLYRIC Studio",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/PRIYANSHVERMA-droid/Cleflyric#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PRIYANSHVERMA-droid/Cleflyric.git"
+  },
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "npm run build:electron && concurrently -k \"npm:dev:electron\" \"npm:dev:vite\"",
