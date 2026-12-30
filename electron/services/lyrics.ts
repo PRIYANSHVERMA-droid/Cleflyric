@@ -1,9 +1,7 @@
 import { loadSettings } from './store';
 
-export interface LyricLine {
-  timeMs: number | null;
-  text: string;
-}
+import { parseLrc, type LyricLine } from './lrc';
+export type { LyricLine } from './lrc';
 
 export interface LyricsResult {
   trackId: string;
@@ -84,38 +82,6 @@ function stripTranslationLines(lines: LyricLine[]): LyricLine[] {
   return filtered.length > 0 ? filtered : lines;
 }
 
-function parseLrc(lrcText: string): LyricLine[] {
-  const lines: LyricLine[] = [];
-  const regex = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
-  const wordTagRegex = /<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g;
-  const offsetMatch = lrcText.match(/^\[offset:\s*([+-]?\d+)\s*\]/im);
-  const lrcOffsetMs = offsetMatch ? Number(offsetMatch[1]) || 0 : 0;
-
-  for (const rawLine of lrcText.split(/\r?\n/)) {
-    const tags = [...rawLine.matchAll(regex)];
-    if (tags.length === 0) continue;
-    const text = rawLine.replace(regex, '').replace(wordTagRegex, '').trim();
-    if (!text) continue;
-    for (const match of tags) {
-      const minutes = Number(match[1]);
-      const seconds = Number(match[2]);
-      const fraction = match[3] ? Number(match[3].padEnd(3, '0')) : 0;
-      const timeMs = Math.max(0, minutes * 60_000 + seconds * 1000 + fraction - lrcOffsetMs);
-      lines.push({ timeMs, text });
-    }
-  }
-  lines.sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0));
-  const normalized: LyricLine[] = [];
-  for (const line of lines) {
-    const previous = normalized[normalized.length - 1];
-    if (previous?.timeMs === line.timeMs) {
-      if (previous.text !== line.text) previous.text = `${previous.text} ${line.text}`;
-    } else {
-      normalized.push(line);
-    }
-  }
-  return normalized;
-}
 
 function cleanTrackTitle(title: string): string {
   return title

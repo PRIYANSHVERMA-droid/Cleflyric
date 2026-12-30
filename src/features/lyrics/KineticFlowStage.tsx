@@ -13,9 +13,10 @@ import {
   extractYouTubeVideoId,
   YouTubeVideoBackdrop,
 } from '@/components/visuals/YouTubeVideoBackdrop';
+import { SIDEBAR_GUTTER, useSidebarMetrics } from '@/hooks/useSidebarMetrics';
 import { useSyncedLyricIndex } from '@/hooks/useSyncedLyricIndex';
 import { getElectronAPI } from '@/services/electronBridge';
-import { useCleflyricStore } from '@/store/useCleflyricStore';
+import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { audioEngine } from '@/utils/audioAnalyser';
 import {
   EDGE_BEAM_GRADIENT,
@@ -37,6 +38,7 @@ interface TimedWord {
   text: string;
   cleanKey: string;
   visual: WordVisual | null;
+  isHero: boolean;
   startMs: number;
   durationSec: number;
   lineTimeMs: number;
@@ -57,6 +59,7 @@ interface WarpStreak {
 interface WordNodeRefs {
   root: HTMLDivElement | null;
   crisp: HTMLSpanElement | null;
+  glow: HTMLSpanElement | null;
   softBlur: HTMLSpanElement | null;
   trails: Array<HTMLSpanElement | null>;
 }
@@ -320,9 +323,8 @@ function computeTargetCameraPos(wordTimeline: TimedWord[], effectiveMs: number):
 }
 
 function getMaxAhead(performanceMode: 'high' | 'balanced' | 'low'): number {
-  if (performanceMode === 'low') return 3;
-  if (performanceMode === 'balanced') return 4;
-  return 5;
+  if (performanceMode === 'low') return 2;
+  return 3;
 }
 
 function applyWordTransforms(params: {
@@ -348,6 +350,7 @@ function applyWordTransforms(params: {
       root.style.opacity = '0';
       root.style.visibility = 'hidden';
       root.style.pointerEvents = 'none';
+      if (refs.glow) refs.glow.style.opacity = '0';
       continue;
     }
 
@@ -356,26 +359,35 @@ function applyWordTransforms(params: {
       root.style.opacity = '0';
       root.style.visibility = 'hidden';
       root.style.pointerEvents = 'none';
+      if (refs.glow) refs.glow.style.opacity = '0';
       continue;
     }
 
     if (reducedMotion) {
       if (d > -0.5 && d < 0.5) {
+        const heroScale = word.isHero ? 1.05 : 1;
         root.style.visibility = 'visible';
-        root.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+        root.style.transform = `translate3d(0px, 0px, 0) scale(${heroScale.toFixed(4)})`;
         root.style.opacity = (1 - Math.abs(d) * 0.25).toFixed(3);
         root.style.zIndex = '40';
         root.style.pointerEvents = 'auto';
+        if (refs.glow) {
+          const g = clamp(1 - Math.abs(d) * 1.8, 0, 1) * (word.isHero ? 0.85 : 0.72);
+          refs.glow.style.opacity = g.toFixed(3);
+          refs.glow.style.transform = 'scale(1.02)';
+        }
       } else if (d >= 0.5 && d <= 1.5) {
         root.style.visibility = 'visible';
         root.style.transform = `translate3d(0px, ${(-stageH * 0.08).toFixed(1)}px, 0) scale(0.56)`;
         root.style.opacity = '0.55';
         root.style.zIndex = '20';
         root.style.pointerEvents = 'none';
+        if (refs.glow) refs.glow.style.opacity = '0';
       } else {
         root.style.opacity = '0';
         root.style.visibility = 'hidden';
         root.style.pointerEvents = 'none';
+        if (refs.glow) refs.glow.style.opacity = '0';
       }
       if (refs.crisp) refs.crisp.style.opacity = '1';
       if (refs.softBlur) refs.softBlur.style.opacity = '0';
@@ -386,16 +398,23 @@ function applyWordTransforms(params: {
     }
 
     const stagger = getWordStagger(word.wordIndex);
+    const heroBoost = word.isHero ? 1 + 0.07 * (1 - smoothstep(0, 1.2, Math.abs(d))) : 1;
+    const arrival = d >= 0 ? 1 - smoothstep(0, 1.15, d) : 1 - smoothstep(0, 0.32, -d);
+    const glowPeak = Math.pow(clamp(arrival, 0, 1), 1.2) * (word.isHero ? 0.98 : 0.86);
+    if (refs.glow) {
+      refs.glow.style.opacity = glowPeak.toFixed(3);
+      refs.glow.style.transform = `scale(${(1 + glowPeak * 0.055).toFixed(3)})`;
+    }
     root.style.visibility = 'visible';
 
     if (d >= 0) {
       // Approaching continuously from upper horizon to center focal plane
-      const scale = 1 / (1 + d * 0.78);
+      const scale = (1 / (1 + d * 0.78)) * heroBoost;
       const arc = Math.sin(Math.min(1, d / 3.6) * Math.PI * 0.82) * smoothstep(0, 0.72, d);
       const xPx = stagger * stageW * 0.112 * arc;
-      const yPx = stageH * (0.022 - (d / (1 + d * 0.23)) * 0.138);
+      const yPx = stageH * (0.015 - (d / (1 + d * 0.23)) * 0.132);
       const rotX = Math.min(11, d * 2.8);
-      const farFade = 1 - smoothstep(maxAhead - 0.8, maxAhead + 0.6, d);
+      const farFade = 1 - smoothstep(maxAhead - 0.65, maxAhead + 0.55, d);
       const opacity = clamp((1 / (1 + d * 0.42)) * farFade, 0, 1);
 
       root.style.transform = `translate3d(${xPx.toFixed(2)}px, ${yPx.toFixed(2)}px, 0) rotateX(${rotX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
@@ -403,25 +422,25 @@ function applyWordTransforms(params: {
       root.style.zIndex = String(Math.max(1, Math.round(40 - d * 8)));
       root.style.pointerEvents = d < 0.38 ? 'auto' : 'none';
 
-      const dofMix = performanceMode === 'low' ? 0 : smoothstep(1.8, 3.8, d) * 0.52;
+      const dofMix = performanceMode === 'low' ? 0 : smoothstep(2.1, 3.6, d) * 0.42;
       if (refs.crisp) {
-        refs.crisp.style.opacity = (1 - dofMix * 0.5).toFixed(3);
+        refs.crisp.style.opacity = (1 - dofMix * 0.45).toFixed(3);
       }
       if (refs.softBlur) {
-        refs.softBlur.style.opacity = (dofMix * 0.65).toFixed(3);
+        refs.softBlur.style.opacity = (dofMix * 0.55).toFixed(3);
         refs.softBlur.style.transform = 'translate3d(0, 0, 0)';
       }
       for (const trail of refs.trails) {
         if (trail) trail.style.opacity = '0';
       }
     } else {
-      // Fly-past exit in front of hero word with velocity-driven GPU motion blur
+      // Crisp, luminous fly-past exit above the artist/title signature lane
       const p = -d;
-      const scale = 1 + Math.pow(p, 1.38) * 1.65;
-      const xPx = stagger * stageW * 0.145 * Math.pow(p, 1.25);
-      const yPx = stageH * (0.022 + 0.185 * Math.pow(p, 1.32));
-      const rotX = -Math.min(10, p * 9.5);
-      const opacity = Math.max(0, 1 - smoothstep(0.06, 0.96, p));
+      const scale = (1 + Math.pow(p, 1.32) * 1.15) * heroBoost;
+      const xPx = stagger * stageW * 0.135 * Math.pow(p, 1.2);
+      const yPx = stageH * (0.015 + 0.075 * Math.pow(p, 1.25));
+      const rotX = -Math.min(8, p * 8.5);
+      const opacity = Math.max(0, 1 - smoothstep(0.03, 0.56, p));
 
       root.style.transform = `translate3d(${xPx.toFixed(2)}px, ${yPx.toFixed(2)}px, 0) rotateX(${rotX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       root.style.opacity = opacity.toFixed(3);
@@ -429,23 +448,23 @@ function applyWordTransforms(params: {
       root.style.pointerEvents = 'none';
 
       if (performanceMode !== 'low') {
-        const speedBoost = clamp(0.68 + Math.abs(camVel) * 0.26, 0.68, 1.35);
-        const smear = clamp(smoothstep(0.02, 0.38, p) * speedBoost, 0, 1);
+        const speedBoost = clamp(0.68 + Math.abs(camVel) * 0.24, 0.68, 1.28);
+        const smear = clamp(smoothstep(0.02, 0.34, p) * speedBoost, 0, 1);
 
         if (refs.crisp) {
-          refs.crisp.style.opacity = (1 - smear * 0.78).toFixed(3);
+          refs.crisp.style.opacity = (1 - smear * 0.72).toFixed(3);
         }
         if (refs.softBlur) {
-          refs.softBlur.style.opacity = (smear * 0.92).toFixed(3);
-          refs.softBlur.style.transform = `translate3d(${(-stagger * 10 * smear).toFixed(1)}px, ${(-6 * smear).toFixed(1)}px, 0) scaleX(${(1 + smear * 0.14).toFixed(3)})`;
+          refs.softBlur.style.opacity = (smear * 0.82).toFixed(3);
+          refs.softBlur.style.transform = `translate3d(${(-stagger * 10 * smear).toFixed(1)}px, ${(-5 * smear).toFixed(1)}px, 0) scaleX(${(1 + smear * 0.12).toFixed(3)})`;
         }
         for (let i = 0; i < refs.trails.length; i++) {
           const trail = refs.trails[i];
           if (!trail) continue;
           const step = i + 1;
-          const baseAlpha = step === 1 ? 0.42 : step === 2 ? 0.25 : 0.13;
+          const baseAlpha = step === 1 ? 0.38 : step === 2 ? 0.22 : 0.11;
           trail.style.opacity = (smear * baseAlpha).toFixed(3);
-          trail.style.transform = `translate3d(${(-stagger * 28 * step * smear).toFixed(1)}px, ${(-18 * step * smear).toFixed(1)}px, 0) scale(${(1 - step * 0.055 * smear).toFixed(3)}) scaleX(${(1 + step * 0.09 * smear).toFixed(3)})`;
+          trail.style.transform = `translate3d(${(-stagger * 24 * step * smear).toFixed(1)}px, ${(-12 * step * smear).toFixed(1)}px, 0) scale(${(1 - step * 0.05 * smear).toFixed(3)}) scaleX(${(1 + step * 0.08 * smear).toFixed(3)})`;
         }
       } else {
         if (refs.crisp) refs.crisp.style.opacity = '1';
@@ -469,7 +488,9 @@ function renderWordContent(word: TimedWord, isGhost: boolean) {
           aria-hidden="true"
           fill="currentColor"
           className={`ml-[0.22em] inline-block h-[0.76em] w-[0.76em] shrink-0 text-current ${
-            isGhost ? '' : 'drop-shadow-[0_0_18px_rgba(255,255,255,0.48)]'
+            isGhost
+              ? ''
+              : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.88)] drop-shadow-[0_6px_18px_rgba(0,0,0,0.52)]'
           }`}
         >
           <path fillRule="evenodd" d={visual.path} />
@@ -479,7 +500,7 @@ function renderWordContent(word: TimedWord, isGhost: boolean) {
         <span
           aria-hidden="true"
           className={`ml-[0.2em] inline-block text-[0.74em] leading-none align-[-0.04em] ${
-            isGhost ? 'opacity-50' : 'drop-shadow-[0_0_14px_rgba(255,255,255,0.34)]'
+            isGhost ? 'opacity-50' : 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]'
           }`}
         >
           {visual.emoji}
@@ -490,11 +511,11 @@ function renderWordContent(word: TimedWord, isGhost: boolean) {
 }
 
 const WORD_FONT_STYLE: CSSProperties = {
-  fontSize: 'clamp(3.4rem, 9.2vw, 7.2rem)',
+  fontSize: 'clamp(2.4rem, 6.2vw, 4.8rem)',
 };
 
 const WORD_TEXT_SHADOW =
-  '0 0 34px rgba(255,255,255,0.52), 0 0 12px rgba(255,255,255,0.34), 0 12px 34px rgba(0,0,0,0.48), 0 2px 10px rgba(0,0,0,0.55)';
+  '0 2px 6px rgba(0,0,0,0.92), 0 6px 20px rgba(0,0,0,0.72), 0 16px 42px rgba(0,0,0,0.52), 0 0 16px rgba(255,255,255,0.20)';
 
 type RgbNorm = [number, number, number];
 
@@ -504,6 +525,25 @@ function hexToRgbNorm(hex: string, fallback: RgbNorm): RgbNorm {
   const n = parseInt(clean, 16);
   if (Number.isNaN(n)) return fallback;
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function upgradeArtworkUrl(url: string): string | null {
+  if (!url) return null;
+  let upgraded = url;
+  if (/lh3\.googleusercontent\.com|yt3\.ggpht\.com/i.test(url)) {
+    if (/=w\d+-h\d+[^&?]*/i.test(url)) {
+      upgraded = url.replace(/=w\d+-h\d+[^&?]*/i, '=w1200-h1200-l90-rj');
+    } else if (/=s\d+[^&?]*/i.test(url)) {
+      upgraded = url.replace(/=s\d+[^&?]*/i, '=s1200-l90-rj');
+    }
+  } else if (/i\.scdn\.co\/image\//i.test(url)) {
+    upgraded = url.replace(/ab67616d0000(?:1e02|4851)/i, 'ab67616d0000b273');
+  } else if (/mzstatic\.com/i.test(url)) {
+    upgraded = url.replace(/\/\d+x\d+bb\./i, '/1200x1200bb.');
+  } else if (/i\.ytimg\.com\/vi\/[^/]+\/(?:hqdefault|mqdefault|sddefault)\.jpg/i.test(url)) {
+    upgraded = url.replace(/\/(?:hqdefault|mqdefault|sddefault)\.jpg/i, '/maxresdefault.jpg');
+  }
+  return upgraded !== url ? upgraded : null;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -528,7 +568,9 @@ void main() {
 `;
 
 function buildKineticGlassFragSrc(quality: 'high' | 'balanced' | 'low'): string {
-  const taps = quality === 'high' ? 9 : quality === 'balanced' ? 5 : 1;
+  const useCas = quality !== 'low';
+  const useBicubic = quality === 'high';
+  const prismDispersion = quality === 'high';
   return `
 precision highp float;
 varying vec2 vUv;
@@ -539,6 +581,8 @@ uniform float uHasPrev;
 uniform float uHasCurr;
 uniform float uPrevAspect;
 uniform float uCurrAspect;
+uniform vec2 uPrevTexSize;
+uniform vec2 uCurrTexSize;
 uniform float uMix;
 
 uniform vec2 uRes;
@@ -553,126 +597,100 @@ uniform float uReducedMotion;
 
 uniform vec2 uFlowOffset;
 uniform float uFlowPhase;
+uniform vec2 uParallax;
+uniform float uLyricActive;
+uniform float uHudVisible;
 
 uniform vec3 uPrimary;
 uniform vec3 uSecondary;
 uniform vec3 uAccent;
 
-vec2 coverFit(vec2 uv, float viewAspect, float texAspect, float zoom) {
+vec2 coverFit(vec2 uv, float viewAspect, float texAspect, float zoom, float kenBurnsY) {
   vec2 c = (uv - 0.5) / max(zoom, 0.01);
   if (viewAspect > texAspect) {
-    c.y *= texAspect / viewAspect;
+    float ratio = texAspect / viewAspect;
+    float maxShift = max(0.0, 0.5 * (1.0 - ratio / max(zoom, 0.01)));
+    // Keep portrait/square covers comfortably framed with gentle breathing (never decapitating faces)
+    c.y = c.y * ratio + (0.06 + kenBurnsY * 0.14) * maxShift;
   } else {
     c.x *= viewAspect / texAspect;
   }
   return clamp(c + 0.5, 0.002, 0.998);
 }
 
-// Two-stage smooth domain-warped liquid-glass height field (broad molten folds, zero ringing)
-float glassFlowHeight(vec2 p, float t, vec2 drift) {
-  float motion = 1.0 - uReducedMotion;
-  vec2 q = p + drift * 0.52;
-  vec2 warp1 = vec2(
-    sin(q.y * 2.0 + t * 0.34 + drift.x * 0.65),
-    cos(q.x * 1.85 - t * 0.29 + drift.y * 0.65)
-  ) * 0.28;
-  vec2 w1 = q + warp1;
-  vec2 warp2 = vec2(
-    cos(w1.y * 2.6 - t * 0.24 + uFlowPhase * 0.14),
-    sin(w1.x * 2.3 + t * 0.28 - uFlowPhase * 0.12)
-  ) * 0.16;
-  vec2 w = w1 + warp2;
+// Fast 5-tap Catmull-Rom bicubic texture sampler for ultra-crisp 640px-to-4K scaling
+vec3 sampleTexBicubic(sampler2D tex, vec2 uv, vec2 texSize) {
+  vec2 samplePos = uv * texSize;
+  vec2 texPos1 = floor(samplePos - 0.5) + 0.5;
+  vec2 f = samplePos - texPos1;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+  vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+  vec2 w3 = f * f * (-0.5 + 0.5 * f);
+  vec2 w12 = w1 + w2;
+  vec2 offset12 = w2 / max(w12, vec2(0.0001));
+  vec2 invSize = 1.0 / max(texSize, vec2(1.0));
+  vec2 texPos0 = clamp((texPos1 - 1.0) * invSize, vec2(0.002), vec2(0.998));
+  vec2 texPos3 = clamp((texPos1 + 2.0) * invSize, vec2(0.002), vec2(0.998));
+  vec2 texPos12 = clamp((texPos1 + offset12) * invSize, vec2(0.002), vec2(0.998));
+  vec3 result = vec3(0.0);
+  result += texture2D(tex, vec2(texPos12.x, texPos0.y)).rgb * (w12.x * w0.y);
+  result += texture2D(tex, vec2(texPos0.x, texPos12.y)).rgb * (w0.x * w12.y);
+  result += texture2D(tex, vec2(texPos12.x, texPos12.y)).rgb * (w12.x * w12.y);
+  result += texture2D(tex, vec2(texPos3.x, texPos12.y)).rgb * (w3.x * w12.y);
+  result += texture2D(tex, vec2(texPos12.x, texPos3.y)).rgb * (w12.x * w3.y);
+  float wSum = (w12.x * w0.y) + (w0.x * w12.y) + (w12.x * w12.y) + (w3.x * w12.y) + (w12.x * w3.y);
+  return clamp(result / max(wSum, 0.0001), 0.0, 1.0);
+}
 
-  float h = 0.0;
-  h += sin(w.x * 2.3 + w.y * 1.45 + t * 0.44) * 0.36;
-  h += sin(w.x * -1.9 + w.y * 2.75 - t * 0.37) * (0.29 + uMid * 0.12);
-  h += cos(w.x * 1.25 - w.y * 2.15 + t * 0.27 + uFlowPhase * 0.2) * (0.24 + uBass * 0.11);
-  h += sin((w.x + w.y) * 3.1 - t * 0.49) * 0.13;
-  return h * motion;
+// Silky, low-frequency sculpted flowing crystal glass (calm, velvety, hypnotic)
+float flowingGlassHeight(vec2 p, float t, vec2 drift) {
+  float motion = 1.0 - uReducedMotion;
+  vec2 gp = p - uParallax * 0.020 * motion;
+  float ca = cos(0.46);
+  float sa = sin(0.46);
+  vec2 q = vec2(ca * gp.x - sa * gp.y, sa * gp.x + ca * gp.y);
+  float curve = sin(q.y * 1.15 - t * 0.20 + drift.y * 0.45) * 0.28;
+
+  float w1 = sin((q.x + curve) * 1.65 - t * 0.32 + drift.x * 0.50);
+  float w2 = sin((q.x * -0.42 + q.y * 0.90) * 2.15 + t * 0.24 + uFlowPhase * 0.18);
+  float w3 = cos((q.x * 0.65 - q.y * 0.72) * 2.90 - t * 0.28 + w1 * 0.45);
+  return (w1 * 0.52 + w2 * 0.34 + w3 * 0.14) * motion;
 }
 
 vec3 sampleFallback(vec2 p, float t) {
-  vec3 voidCol = vec3(0.036, 0.018, 0.042);
-  vec2 d = uFlowOffset * 0.2;
-  vec2 c1 = vec2(-0.34 + sin(t * 0.17 + d.x) * 0.18, 0.16 + cos(t * 0.13 + d.y) * 0.12);
-  vec2 c2 = vec2(0.36 + cos(t * 0.14 - d.y) * 0.17, -0.18 + sin(t * 0.11 + d.x) * 0.13);
-  vec2 c3 = vec2(sin(t * 0.12) * 0.2, cos(t * 0.15) * 0.14);
+  vec3 voidCol = vec3(0.025, 0.020, 0.036);
+  vec2 d = uFlowOffset * 0.18;
+  vec2 c1 = vec2(-0.36 + sin(t * 0.16 + d.x) * 0.16, 0.20 + cos(t * 0.12 + d.y) * 0.12);
+  vec2 c2 = vec2(0.38 + cos(t * 0.13 - d.y) * 0.15, -0.22 + sin(t * 0.11 + d.x) * 0.12);
+  vec2 c3 = vec2(sin(t * 0.10) * 0.18, cos(t * 0.14) * 0.14);
   float g1 = exp(-dot(p - c1, p - c1) * 1.45);
-  float g2 = exp(-dot(p - c2, p - c2) * 1.5);
-  float g3 = exp(-dot(p - c3, p - c3) * 1.9);
-
-  vec2 fp = p + uFlowOffset * 0.26;
-  float s1 = sin(fp.x * 3.2 + fp.y * 2.1 + t * 0.4);
-  float s2 = sin(fp.x * -2.5 + fp.y * 3.5 - t * 0.33 + s1 * 0.85);
-  float silk = pow(max(0.0001, s1 * 0.5 + s2 * 0.5), 2.1);
-  float r1 = (fp.y + sin(fp.x * 1.7 + t * 0.29) * 0.15 + cos(fp.x * 1.0 - t * 0.18) * 0.09) * 3.6;
-  float r2 = (fp.y - 0.12 + cos(fp.x * 2.1 - t * 0.25) * 0.13) * 4.1;
-  float veil = exp(-(r1 * r1)) * 0.65 + exp(-(r2 * r2)) * 0.45;
+  float g2 = exp(-dot(p - c2, p - c2) * 1.50);
+  float g3 = exp(-dot(p - c3, p - c3) * 2.10);
 
   vec3 col = voidCol;
-  col += uPrimary * g1 * (0.72 + uBass * 0.18);
-  col += uSecondary * g2 * (0.62 + uMid * 0.15);
-  col += uAccent * g3 * (0.34 + uBeat * 0.12);
-  col += mix(uPrimary, vec3(0.95, 0.94, 0.98), 0.4) * silk * (0.18 + uHigh * 0.09);
-  col += mix(uSecondary, uAccent, 0.4) * veil * (0.14 + uDownbeat * 0.07);
+  col += uPrimary * g1 * (0.58 + uBass * 0.14);
+  col += uSecondary * g2 * (0.52 + uMid * 0.12);
+  col += uAccent * g3 * (0.30 + uBeat * 0.10);
   return col;
 }
 
-vec3 sampleArtSingle(vec2 baseUv, float viewAspect, vec2 offset, vec2 p, float t) {
+vec3 sampleArtCrisp(vec2 baseUv, float viewAspect, vec2 offset, vec2 p, float t) {
   float motion = 1.0 - uReducedMotion;
-  float zoom = 1.10 + sin(t * 0.34) * 0.028 * motion + uBass * 0.022 + uWordPulse * 0.018;
-  vec2 driftPan = vec2(sin(t * 0.23) * 0.012, cos(t * 0.19) * 0.009) * motion;
-  vec2 uvShifted = baseUv + offset + driftPan;
+  float zoom = 1.028 + sin(t * 0.22) * 0.006 * motion + uBass * 0.004;
+  vec2 coverParallax = uParallax * 0.010 * motion;
+  float kenBurnsY = sin(t * 0.065) * motion;
+  vec2 uvShifted = baseUv + offset + coverParallax;
+  vec2 currUv = coverFit(uvShifted, viewAspect, uCurrAspect, zoom, kenBurnsY);
   vec3 currCol = uHasCurr > 0.5
-    ? texture2D(uTexCurr, coverFit(uvShifted, viewAspect, uCurrAspect, zoom)).rgb
+    ? ${useBicubic ? 'sampleTexBicubic(uTexCurr, currUv, uCurrTexSize)' : 'texture2D(uTexCurr, currUv).rgb'}
     : sampleFallback(p + offset, t);
   if (uMix >= 0.999) return currCol;
+  vec2 prevUv = coverFit(uvShifted, viewAspect, uPrevAspect, zoom, kenBurnsY);
   vec3 prevCol = uHasPrev > 0.5
-    ? texture2D(uTexPrev, coverFit(uvShifted, viewAspect, uPrevAspect, zoom)).rgb
+    ? ${useBicubic ? 'sampleTexBicubic(uTexPrev, prevUv, uPrevTexSize)' : 'texture2D(uTexPrev, prevUv).rgb'}
     : sampleFallback(p + offset, t);
   return mix(prevCol, currCol, uMix);
-}
-
-vec3 sampleGlassArt(vec2 baseUv, float viewAspect, vec2 refrOffset, vec2 p, float t, float disp) {
-  float blurR = 0.012 + uBeat * 0.0025;
-  ${
-    taps === 1
-      ? `
-  return sampleArtSingle(baseUv, viewAspect, refrOffset, p, t);
-  `
-      : taps === 5
-        ? `
-  vec3 sum = sampleArtSingle(baseUv, viewAspect, refrOffset, p, t) * 0.36;
-  vec2 cR = refrOffset + vec2(disp, 0.0);
-  vec2 cB = refrOffset - vec2(disp, 0.0);
-  sum.r += sampleArtSingle(baseUv, viewAspect, cR + vec2(blurR, 0.0), p, t).r * 0.16;
-  sum.g += sampleArtSingle(baseUv, viewAspect, refrOffset + vec2(blurR, 0.0), p, t).g * 0.16;
-  sum.b += sampleArtSingle(baseUv, viewAspect, cB + vec2(blurR, 0.0), p, t).b * 0.16;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + vec2(-blurR, 0.0), p, t) * 0.16;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + vec2(0.0, blurR), p, t) * 0.16;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + vec2(0.0, -blurR), p, t) * 0.16;
-  return sum;
-  `
-        : `
-  vec2 d1 = vec2(blurR, 0.0);
-  vec2 d2 = vec2(0.0, blurR);
-  vec2 d3 = vec2(blurR * 0.72, blurR * 0.72);
-  vec2 d4 = vec2(-blurR * 0.72, blurR * 0.72);
-  vec3 sum = vec3(0.0);
-  sum.r += sampleArtSingle(baseUv, viewAspect, refrOffset + vec2(disp, disp * 0.35), p, t).r * 0.24;
-  sum.g += sampleArtSingle(baseUv, viewAspect, refrOffset, p, t).g * 0.24;
-  sum.b += sampleArtSingle(baseUv, viewAspect, refrOffset - vec2(disp, disp * 0.35), p, t).b * 0.24;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + d1, p, t) * 0.11;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset - d1, p, t) * 0.11;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + d2, p, t) * 0.11;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset - d2, p, t) * 0.11;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + d3, p, t) * 0.08;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset - d3, p, t) * 0.08;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset + d4, p, t) * 0.08;
-  sum += sampleArtSingle(baseUv, viewAspect, refrOffset - d4, p, t) * 0.08;
-  return sum;
-  `
-  }
 }
 
 void main() {
@@ -681,60 +699,109 @@ void main() {
   vec2 p = vec2((uv.x - 0.5) * viewAspect, uv.y - 0.5);
   float t = uTime;
 
-  float eps = 0.016;
-  float h0 = glassFlowHeight(p, t, uFlowOffset);
-  float hx = glassFlowHeight(p + vec2(eps, 0.0), t, uFlowOffset);
-  float hy = glassFlowHeight(p + vec2(0.0, eps), t, uFlowOffset);
+  float eps = 0.018;
+  float h0 = flowingGlassHeight(p, t, uFlowOffset);
+  float hx = flowingGlassHeight(p + vec2(eps, 0.0), t, uFlowOffset);
+  float hy = flowingGlassHeight(p + vec2(0.0, eps), t, uFlowOffset);
   vec2 grad = vec2(hx - h0, hy - h0) / eps;
+  float slope = length(grad);
+  float crestMask = smoothstep(0.22, 1.28, slope);
 
   float motion = 1.0 - uReducedMotion;
-  float refrAmp = (0.024 + uBass * 0.012 + uMid * 0.009 + uWordPulse * 0.008) * motion;
-  vec2 refrOffset = grad * refrAmp * 0.34;
-  float disp = (0.0024 + uBass * 0.0018 + uWordPulse * 0.0014) * motion;
+  float refrAmp = (0.014 + uBass * 0.003 + uMid * 0.0025) * motion;
+  vec2 refrOffset = grad * refrAmp * (0.30 + 0.70 * crestMask);
 
-  vec3 art = sampleGlassArt(uv, viewAspect, refrOffset, p, t, disp);
+  ${
+    useCas
+      ? `
+  vec2 px = 1.0 / max(uRes, vec2(1.0));
+  vec3 cCenter = sampleArtCrisp(uv, viewAspect, refrOffset, p, t);
+  vec3 cN = sampleArtCrisp(uv, viewAspect, refrOffset + vec2(0.0, px.y), p, t);
+  vec3 cS = sampleArtCrisp(uv, viewAspect, refrOffset - vec2(0.0, px.y), p, t);
+  vec3 cE = sampleArtCrisp(uv, viewAspect, refrOffset + vec2(px.x, 0.0), p, t);
+  vec3 cW = sampleArtCrisp(uv, viewAspect, refrOffset - vec2(px.x, 0.0), p, t);
 
-  // Jewel-like vibrant saturation boost + gentle bright-cover highlight protection
+  // AMD FidelityFX Contrast-Adaptive Sharpening (CAS) — removes bilinear softness without halos
+  vec3 mn = min(min(min(cN, cS), min(cW, cE)), cCenter);
+  vec3 mx = max(max(max(cN, cS), max(cW, cE)), cCenter);
+  vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(0.001)), 0.0, 1.0));
+  float peak = -1.0 / mix(8.0, 5.0, 0.72);
+  vec3 wCas = amp * peak;
+  vec3 art = clamp((cCenter + (cN + cS + cW + cE) * wCas) / (1.0 + 4.0 * wCas), 0.0, 1.0);
+  ${
+    prismDispersion
+      ? `
+  float disp = (0.0018 + uHigh * 0.0010) * crestMask * motion;
+  if (disp > 0.00005) {
+    vec2 dispOff = (grad / max(slope, 0.001)) * disp;
+    art.r = clamp(sampleArtCrisp(uv, viewAspect, refrOffset + dispOff, p, t).r + (art.r - cCenter.r), 0.0, 1.0);
+    art.b = clamp(sampleArtCrisp(uv, viewAspect, refrOffset - dispOff, p, t).b + (art.b - cCenter.b), 0.0, 1.0);
+  }
+  `
+      : ''
+  }
+  `
+      : `
+  vec3 art = sampleArtCrisp(uv, viewAspect, refrOffset, p, t);
+  `
+  }
+
+  // Monotonic photographic clarity grading: rich natural skin tones with smooth highlight shoulder (never clips or flattens)
   float luma = dot(art, vec3(0.2126, 0.7152, 0.0722));
-  vec3 satArt = max(vec3(0.0), mix(vec3(luma), art, 1.34));
-  float brightDamp = mix(1.0, 0.68, smoothstep(0.55, 0.95, luma));
-  vec3 graded = satArt * (0.90 + uBass * 0.07) * brightDamp;
-  graded = mix(graded, pow(max(graded, vec3(0.0001)), vec3(1.08)), 0.28);
+  vec3 satArt = max(vec3(0.0), mix(vec3(luma), art, 1.12));
+  vec3 graded = satArt * (0.90 + uBass * 0.03);
+  graded = graded / (1.0 + max(graded - vec3(0.66), vec3(0.0)) * 0.55);
 
-  // Glossy 3D wet-glass specular highlights drifting smoothly across molten folds
-  vec3 normal = normalize(vec3(-grad * 0.48, 1.0));
-  vec3 lightDir1 = normalize(vec3(-0.38 + sin(t * 0.2 + uFlowOffset.x * 0.3) * 0.28, 0.44 + cos(t * 0.16) * 0.18, 1.0));
-  vec3 lightDir2 = normalize(vec3(0.48 + cos(t * 0.17 - uFlowOffset.y * 0.28) * 0.24, -0.3 + sin(t * 0.14) * 0.16, 0.88));
-  float spec1 = pow(max(0.0001, dot(normal, lightDir1)), 22.0);
-  float spec2 = pow(max(0.0001, dot(normal, lightDir2)), 16.0);
+  // Ultra-wide, invisible-edge cinematic breathing feather when lyrics are active (no dark oval bruise)
+  vec2 zVec = p * vec2(0.42, 0.65);
+  float lyricZone = exp(-dot(zVec, zVec) * 0.65);
+  float zoneDarken = uLyricActive * lyricZone * 0.07;
+  vec3 col = graded * (1.0 - zoneDarken);
 
-  // Flowing liquid-silk caustic veil
-  vec2 fp = p + uFlowOffset * 0.24;
-  float cWave1 = sin(fp.x * 3.8 + fp.y * 2.2 + t * 0.42 + h0 * 1.45);
-  float cWave2 = sin(fp.x * -3.2 + fp.y * 4.2 - t * 0.36 - h0 * 1.25);
-  float caustic = pow(max(0.0001, cWave1 * 0.5 + cWave2 * 0.5), 2.6) * motion;
+  // Two-sided physical crystal glass shading: smooth specular ridge + cool shadow-refraction bevel
+  vec3 normal = normalize(vec3(-grad * 0.50, 1.0));
+  vec3 viewDir = normalize(vec3(-p * 0.30, 1.0));
+  vec3 lightDir1 = normalize(vec3(-0.38 + sin(t * 0.16 + uFlowOffset.x * 0.25) * 0.22, 0.44 + cos(t * 0.13) * 0.14, 1.0));
+  vec3 lightDir2 = normalize(vec3(0.46 + cos(t * 0.14 - uFlowOffset.y * 0.22) * 0.20, -0.24 + sin(t * 0.12) * 0.12, 0.94));
+  float spec1 = pow(max(0.0, dot(reflect(-lightDir1, normal), viewDir)), 22.0);
+  float spec2 = pow(max(0.0, dot(reflect(-lightDir2, normal), viewDir)), 10.0);
+  float fresnel = pow(max(0.0, 1.0 - max(0.0, dot(normal, viewDir))), 2.2);
+  float glassDepth = clamp(dot(normal, -lightDir1), 0.0, 1.0) * crestMask;
 
-  vec3 pearlTint = mix(vec3(0.98, 0.95, 0.94), uAccent, 0.22);
-  vec3 col = graded;
-  col += pearlTint * (spec1 * 0.26 + spec2 * 0.14) * (0.58 + uHigh * 0.45 + uDownbeat * 0.3 + uWordPulse * 0.22);
-  col += pearlTint * caustic * (0.1 + uHigh * 0.06 + uMid * 0.05);
+  // Subtle shadow-side bevel makes flowing clear glass unmistakably legible even over bright cream/white art
+  col *= (1.0 - glassDepth * 0.11);
 
-  // Two counter-drifting diagonal translucent glass-sheen ribbons
-  float band1 = (p.x * 0.56 + p.y * 0.82 - sin(t * 0.15 + uFlowOffset.x * 0.25) * 0.5) * 2.6;
-  float band2 = (p.x * -0.46 + p.y * 0.84 - cos(t * 0.12 - uFlowOffset.y * 0.25) * 0.48) * 2.9;
+  // Monotonic specular & glass sheen addition with gentle filmic shoulder
+  vec3 crystalTint = mix(vec3(1.0), uAccent, 0.14);
+  vec3 glassLight = vec3(0.0);
+  glassLight += crystalTint * spec1 * (0.20 + uHigh * 0.10 + uDownbeat * 0.07 + uWordPulse * 0.04);
+  glassLight += mix(vec3(0.96, 0.98, 1.0), uPrimary, 0.16) * spec2 * (0.08 + uMid * 0.04);
+  glassLight += crystalTint * fresnel * crestMask * (0.14 + uBass * 0.05 + uMid * 0.04 + uBeat * 0.02 + uWordPulse * 0.04);
+
+  // Two airy diagonal glass reflection sheets sweeping cleanly across the pane
+  float band1 = (p.x * 0.62 + p.y * 0.78 - sin(t * 0.14 + uFlowOffset.x * 0.24) * 0.56) * 2.6;
+  float band2 = (p.x * -0.48 + p.y * 0.88 - cos(t * 0.11 - uFlowOffset.y * 0.22) * 0.52) * 3.1;
   float sheen1 = exp(-(band1 * band1));
   float sheen2 = exp(-(band2 * band2));
-  col += mix(vec3(1.0), uPrimary, 0.26) * sheen1 * 0.08;
-  col += mix(vec3(1.0), uSecondary, 0.28) * sheen2 * 0.06;
+  glassLight += mix(vec3(1.0), uAccent, 0.12) * sheen1 * 0.075;
+  glassLight += mix(vec3(1.0), uPrimary, 0.14) * sheen2 * 0.05;
 
-  // Light cinematic vignette keeping album colors rich and luminous
-  float vig = 1.0 - smoothstep(0.32, 1.12, length(p * vec2(0.76, 1.0)));
-  col = mix(vec3(0.025, 0.012, 0.028), col, 0.66 + 0.34 * vig);
+  // Screen-like highlight blend (never clips to harsh white, stays luminous and smooth)
+  col = col + glassLight * (1.0 - col * 0.72);
 
-  // Subtle bass/downbeat-reactive inner glass rim light
+  // Uniform HUD-aware top/bottom optical scrims: crisp TopModeBar when HUD is shown, spotless cover in fullscreen
+  float topScrim = smoothstep(0.87, 1.0, uv.y) * (0.10 + 0.36 * uHudVisible);
+  float botScrim = smoothstep(0.14, 0.0, uv.y) * (0.06 + 0.12 * uHudVisible);
+  col *= (1.0 - topScrim) * (1.0 - botScrim);
+
+  // Light framing vignette keeping the 4K cover lush and luminous
+  float vig = 1.0 - smoothstep(0.42, 1.22, length(p * vec2(0.76, 1.0)));
+  col = mix(vec3(0.02, 0.02, 0.03), col, 0.78 + 0.22 * vig);
+
+  // Thin optical glass bevel catchlight around the viewport edge
   float edgeMin = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-  float glassRim = exp(-edgeMin * 36.0) * (0.07 + uBass * 0.06 + uDownbeat * 0.06);
-  col += pearlTint * glassRim;
+  float glassRim = exp(-edgeMin * 52.0) * (0.12 + uBass * 0.06 + uDownbeat * 0.06 + uBeat * 0.03);
+  col += crystalTint * glassRim;
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -754,6 +821,10 @@ interface KineticGlassUniforms {
   flowOffsetX: number;
   flowOffsetY: number;
   flowPhase: number;
+  parallaxX: number;
+  parallaxY: number;
+  lyricActive: number;
+  hudVisible: number;
   primary: RgbNorm;
   secondary: RgbNorm;
   accent: RgbNorm;
@@ -782,6 +853,15 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
   const isFullScreen = useCleflyricStore((s) => s.windowState.isFullScreen);
   const isMaximized = useCleflyricStore((s) => s.windowState.isMaximized);
   const route = useCleflyricStore((s) => s.route);
+  const connected = useCleflyricStore(
+    (s) => s.connectionStatus.connected || s.ytMusicStatus.connected
+  );
+  const sidebarCollapsed = useCleflyricStore((s) => s.sidebarCollapsed);
+  const miniPlayer = useCleflyricStore((s) => s.miniPlayer);
+  const shouldHideHud = useCleflyricStore(selectShouldHideFullscreenHud);
+  const { isMd, sidebarWidth } = useSidebarMetrics(sidebarCollapsed);
+  const showSidebar = (route !== 'welcome' || connected) && !miniPlayer && !shouldHideHud;
+  const contentLeftOffset = showSidebar && isMd ? sidebarWidth + SIDEBAR_GUTTER : 0;
   const ambientVisibility = useCleflyricStore((s) => s.settings.ambientLineVisibility ?? 'fullscreen');
   const ambientStyle = useCleflyricStore((s) => s.settings.ambientLineStyle ?? 'hybrid');
   const ambientThickness = useCleflyricStore((s) => s.settings.ambientLineThickness ?? 3);
@@ -971,6 +1051,8 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     let hasCurr = 0;
     let prevAspect = 1;
     let currAspect = 1;
+    let prevTexSize: [number, number] = [640, 640];
+    let currTexSize: [number, number] = [640, 640];
     let reqToken = 0;
     let disposed = false;
     let contextLost = false;
@@ -984,6 +1066,25 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     };
     canvas.addEventListener('webglcontextlost', handleContextLost);
 
+    const loadBestImage = async (targetUrl: string): Promise<HTMLImageElement | null> => {
+      try {
+        return await loadImage(targetUrl);
+      } catch {
+        const api = getElectronAPI();
+        if (api?.system?.fetchImageDataUrl) {
+          try {
+            const res = await api.system.fetchImageDataUrl(targetUrl);
+            if (res.ok && res.dataUrl) {
+              return await loadImage(res.dataUrl);
+            }
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
+    };
+
     const uploadArtwork = async (url: string) => {
       const token = ++reqToken;
       if (!url) {
@@ -994,20 +1095,19 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
         return;
       }
 
+      const upgraded = upgradeArtworkUrl(url);
+      const candidates = upgraded ? [upgraded, url] : [url];
       let img: HTMLImageElement | null = null;
-      try {
-        img = await loadImage(url);
-      } catch {
-        const api = getElectronAPI();
-        if (api?.system?.fetchImageDataUrl) {
-          try {
-            const res = await api.system.fetchImageDataUrl(url);
-            if (res.ok && res.dataUrl) {
-              img = await loadImage(res.dataUrl);
-            }
-          } catch {
-            img = null;
-          }
+
+      for (let i = 0; i < candidates.length; i++) {
+        const candidateUrl = candidates[i];
+        const isLast = i === candidates.length - 1;
+        const loaded = await loadBestImage(candidateUrl);
+        if (disposed || contextLost || token !== reqToken) return;
+        if (!loaded) continue;
+        if (isLast || (loaded.naturalWidth >= 200 && loaded.naturalHeight >= 200)) {
+          img = loaded;
+          break;
         }
       }
       if (disposed || contextLost || token !== reqToken) return;
@@ -1024,6 +1124,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
       texPrev = texCurr;
       hasPrev = hasCurr;
       prevAspect = currAspect;
+      prevTexSize = currTexSize;
 
       texCurr = recycled;
       gl.bindTexture(gl.TEXTURE_2D, texCurr);
@@ -1031,8 +1132,10 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
       try {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
         hasCurr = 1;
-        currAspect =
-          (img.naturalWidth || img.width || 1) / Math.max(1, img.naturalHeight || img.height || 1);
+        const imgW = img.naturalWidth || img.width || 640;
+        const imgH = img.naturalHeight || img.height || 640;
+        currTexSize = [imgW, imgH];
+        currAspect = imgW / Math.max(1, imgH);
         texMixRef.current = 0;
       } catch {
         hasCurr = 0;
@@ -1046,6 +1149,8 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     const uHasCurr = gl.getUniformLocation(prog, 'uHasCurr');
     const uPrevAspect = gl.getUniformLocation(prog, 'uPrevAspect');
     const uCurrAspect = gl.getUniformLocation(prog, 'uCurrAspect');
+    const uPrevTexSize = gl.getUniformLocation(prog, 'uPrevTexSize');
+    const uCurrTexSize = gl.getUniformLocation(prog, 'uCurrTexSize');
     const uMix = gl.getUniformLocation(prog, 'uMix');
     const uRes = gl.getUniformLocation(prog, 'uRes');
     const uTime = gl.getUniformLocation(prog, 'uTime');
@@ -1058,6 +1163,9 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     const uReducedMotion = gl.getUniformLocation(prog, 'uReducedMotion');
     const uFlowOffset = gl.getUniformLocation(prog, 'uFlowOffset');
     const uFlowPhase = gl.getUniformLocation(prog, 'uFlowPhase');
+    const uParallax = gl.getUniformLocation(prog, 'uParallax');
+    const uLyricActive = gl.getUniformLocation(prog, 'uLyricActive');
+    const uHudVisible = gl.getUniformLocation(prog, 'uHudVisible');
     const uPrimary = gl.getUniformLocation(prog, 'uPrimary');
     const uSecondary = gl.getUniformLocation(prog, 'uSecondary');
     const uAccent = gl.getUniformLocation(prog, 'uAccent');
@@ -1070,10 +1178,10 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
       const dpr = window.devicePixelRatio || 1;
       const glScale =
         performanceMode === 'low'
-          ? 0.7
+          ? Math.min(dpr, 1.0)
           : performanceMode === 'balanced'
-            ? Math.min(dpr, 1.05)
-            : Math.min(dpr, 1.25);
+            ? Math.min(dpr, 1.5)
+            : Math.min(dpr, 2.0);
       const w = Math.max(1, Math.round(canvas.clientWidth * glScale));
       const h = Math.max(1, Math.round(canvas.clientHeight * glScale));
       if (canvas.width !== w || canvas.height !== h) {
@@ -1100,6 +1208,8 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
         gl.uniform1f(uHasCurr, hasCurr);
         gl.uniform1f(uPrevAspect, prevAspect);
         gl.uniform1f(uCurrAspect, currAspect);
+        gl.uniform2f(uPrevTexSize, prevTexSize[0], prevTexSize[1]);
+        gl.uniform2f(uCurrTexSize, currTexSize[0], currTexSize[1]);
         gl.uniform1f(uMix, u.texMix);
         gl.uniform2f(uRes, canvas.width, canvas.height);
         gl.uniform1f(uTime, u.time);
@@ -1112,6 +1222,9 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
         gl.uniform1f(uReducedMotion, u.reducedMotion);
         gl.uniform2f(uFlowOffset, u.flowOffsetX, u.flowOffsetY);
         gl.uniform1f(uFlowPhase, u.flowPhase);
+        gl.uniform2f(uParallax, u.parallaxX, u.parallaxY);
+        gl.uniform1f(uLyricActive, u.lyricActive);
+        gl.uniform1f(uHudVisible, u.hudVisible);
         gl.uniform3f(uPrimary, u.primary[0], u.primary[1], u.primary[2]);
         gl.uniform3f(uSecondary, u.secondary[0], u.secondary[1], u.secondary[2]);
         gl.uniform3f(uAccent, u.accent[0], u.accent[1], u.accent[2]);
@@ -1194,6 +1307,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
           text: tok,
           cleanKey,
           visual,
+          isHero: Boolean(visual) || cleanKey.length >= 7,
           startMs: wordStart,
           durationSec: 0.36,
           lineTimeMs: lineStartMs,
@@ -1235,6 +1349,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     vibeEnergy,
     effectiveIntensity,
     trackId: track?.id,
+    hudVisible: !shouldHideHud,
   });
   liveRef.current = {
     wordTimeline,
@@ -1247,6 +1362,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     vibeEnergy,
     effectiveIntensity,
     trackId: track?.id,
+    hudVisible: !shouldHideHud,
   };
 
   const seekToLine = useCallback(
@@ -1259,7 +1375,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
   const registerWordNode = useCallback((id: string) => {
     let entry = wordNodeRefs.current.get(id);
     if (!entry) {
-      entry = { root: null, crisp: null, softBlur: null, trails: [] };
+      entry = { root: null, crisp: null, glow: null, softBlur: null, trails: [] };
       wordNodeRefs.current.set(id, entry);
     }
     return entry;
@@ -1319,6 +1435,8 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     let bgPulseEnv = 0;
     let playFactor = liveRef.current.isPlaying ? 1 : 0;
     let smoothDriftX = 0;
+    let smoothLyricActive = 0;
+    let smoothHudVisible = liveRef.current.hudVisible ? 1 : 0;
     const curPrimary: Rgb = [...targetColorsRef.current.primary];
     const curAccent: Rgb = [...targetColorsRef.current.accent];
     let hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -1454,7 +1572,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
       const rawHigh = audio ? audio.high : 0;
       const rawDownbeat = starBeat?.isBarDownbeat ? starBeat.beatPulse : 0;
       if (!cur.reducedMotion) {
-        const flowSpeed = cur.isPlaying ? 1.0 + bp * 0.25 + wordPulseRef.current * 0.15 : 0.28;
+        const flowSpeed = cur.isPlaying ? 0.85 + bp * 0.14 : 0.24;
         flowTime += dt * flowSpeed;
         flowOffsetX += Math.sin(flowTime * 0.21) * 0.08 * dt;
         flowOffsetY += Math.cos(flowTime * 0.17) * 0.07 * dt;
@@ -1467,6 +1585,13 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
       smoothBeat += ((cur.reducedMotion || !cur.beatSync ? 0 : rawBeat) - smoothBeat) * aLerp;
       smoothDownbeat +=
         ((cur.reducedMotion || !cur.beatSync ? 0 : rawDownbeat) - smoothDownbeat) * aLerp;
+
+      const lyricTarget = !target.inGap && cur.wordTimeline.length > 0 ? 1 : 0;
+      smoothLyricActive += (lyricTarget - smoothLyricActive) * (1 - Math.exp(-dt * 3.2));
+      smoothHudVisible += ((cur.hudVisible ? 1 : 0) - smoothHudVisible) * (1 - Math.exp(-dt * 5.0));
+
+      const parallaxX = cur.reducedMotion ? 0 : Math.sin(elapsed * 0.55) * 0.65 + smoothDriftX * 6.0;
+      const parallaxY = cur.reducedMotion ? 0 : Math.cos(elapsed * 0.41) * 0.55;
 
       if (texMixRef.current < 1) {
         texMixRef.current = Math.min(1, texMixRef.current + dt * 1.25);
@@ -1494,6 +1619,10 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
           flowOffsetX,
           flowOffsetY,
           flowPhase,
+          parallaxX,
+          parallaxY,
+          lyricActive: smoothLyricActive,
+          hudVisible: smoothHudVisible,
           primary: pal.primary,
           secondary: pal.secondary,
           accent: pal.accent,
@@ -1507,7 +1636,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
       const bgNode = backdropPulseRef.current;
       if (bgNode && !glRendered && !showYouTubeVideoRef.current) {
         if (cur.reducedMotion) {
-          bgNode.style.transform = 'translate3d(0px, 0px, 0) scale(1.06)';
+          bgNode.style.transform = 'translate3d(0px, 0px, 0) scale(1.02)';
         } else {
           const bgPulseTarget =
             cur.performanceMode === 'low'
@@ -1516,10 +1645,10 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
           bgPulseEnv +=
             (bgPulseTarget - bgPulseEnv) *
             (1 - Math.exp(-dt * (bgPulseTarget > bgPulseEnv ? 18 : 4.2)));
-          const slowBreathe = 1.11 + Math.sin(elapsed * 0.34) * 0.03;
-          const totalScale = slowBreathe + bgPulseEnv * 0.028;
-          const px = Math.sin(elapsed * 0.23) * 8;
-          const py = Math.cos(elapsed * 0.19) * 6;
+          const slowBreathe = 1.04 + Math.sin(elapsed * 0.28) * 0.012;
+          const totalScale = slowBreathe + bgPulseEnv * 0.014;
+          const px = Math.sin(elapsed * 0.20) * 5;
+          const py = Math.cos(elapsed * 0.17) * 4;
           bgNode.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${totalScale.toFixed(4)})`;
         }
       }
@@ -1566,47 +1695,44 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
         }
       }
 
-      // Ultra-subtle atmospheric warp filaments from upper-center vanishing point
+      // Soft luminous glass bokeh motes drifting gently outward (zero scratchy lines over 4K art)
       if (ctx) {
         smoothDriftX += (vanishDriftRef.current - smoothDriftX) * (1 - Math.exp(-dt * 4.5));
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
         const cx = w * (0.5 + smoothDriftX);
-        const cy = h * 0.32;
-        const diagMax = Math.hypot(w, h) * 0.68;
+        const cy = h * 0.42;
+        const diagMax = Math.hypot(w, h) * 0.65;
         const speedMult = cur.reducedMotion
-          ? 0.06
-          : (cur.isPlaying ? 0.68 + bp * 1.1 : 0.18) + wordPulseRef.current * 0.5;
+          ? 0.04
+          : (cur.isPlaying ? 0.36 + bp * 0.35 : 0.12) + wordPulseRef.current * 0.18;
 
-        ctx.lineCap = 'round';
-        for (const s of streaks) {
-          s.dist += s.speed * speedMult * (0.42 + (s.dist / diagMax) * 1.4) * dt;
+        for (let i = 0; i < 20; i++) {
+          const s = streaks[i];
+          s.dist += s.speed * 0.45 * speedMult * (0.35 + (s.dist / diagMax) * 0.9) * dt;
           if (s.dist > diagMax) {
-            s.dist = 32 + Math.random() * 58;
+            s.dist = 56 + Math.random() * 88;
           }
 
-          const r1 = s.dist;
-          const r2 = r1 + s.len * (0.62 + (r1 / diagMax) * 1.2) * (1 + bp * 0.28);
-          const x1 = cx + Math.cos(s.angle) * r1;
-          const y1 = cy + Math.sin(s.angle) * r1;
-          const x2 = cx + Math.cos(s.angle) * r2;
-          const y2 = cy + Math.sin(s.angle) * r2;
-
-          const fadeIn = Math.min(1, r1 / 140);
-          const fadeOut = Math.max(0, 1 - r1 / diagMax);
+          const x = cx + Math.cos(s.angle) * s.dist;
+          const y = cy + Math.sin(s.angle) * s.dist;
+          const radius = (1.6 + s.width * 2.2) * (0.75 + (s.dist / diagMax) * 0.9);
+          const fadeIn = Math.min(1, s.dist / 160);
+          const fadeOut = Math.max(0, 1 - s.dist / diagMax);
           const a = Math.min(
-            0.14,
-            s.alpha * fadeIn * (0.45 + fadeOut * 0.55) * (0.78 + bp * 0.35)
+            0.08,
+            s.alpha * 0.85 * fadeIn * fadeOut * (0.8 + bp * 0.25)
           );
-          if (a <= 0.008) continue;
+          if (a <= 0.006) continue;
 
-          ctx.strokeStyle = `rgba(255, 250, 246, ${a.toFixed(3)})`;
-          ctx.lineWidth = s.width;
+          const grad = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.4);
+          grad.addColorStop(0, `rgba(255, 252, 248, ${a.toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 252, 248, 0)');
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
+          ctx.arc(x, y, radius * 2.4, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
@@ -1668,25 +1794,26 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
     track && !isLoading && (isInstrumentalGap || wordTimeline.length === 0)
   );
 
-  const artFilter =
-    performanceMode === 'low'
-      ? 'blur(5px) saturate(1.38) brightness(0.74) contrast(1.08)'
-      : 'blur(8px) saturate(1.52) brightness(0.78) contrast(1.1)';
+  const artFilter = 'saturate(1.14) brightness(0.76) contrast(1.06)';
 
   const enableBlurLayers = !reducedMotion && performanceMode !== 'low';
   const trailBlurLevels =
     performanceMode === 'high' ? ([5, 11, 17] as const) : ([5, 11] as const);
 
   return (
-    <div ref={stageRef} className="relative h-full w-full overflow-hidden bg-[#06040a] select-none">
-      {/* Layer 1A: CSS fallback static-blurred album art backdrop (shown when WebGL unavailable) */}
+    <div
+      ref={stageRef}
+      style={{ '--kinetic-accent': palette.accent || '#a78bfa' } as CSSProperties}
+      className="relative h-full w-full overflow-hidden bg-[#06040a] select-none"
+    >
+      {/* Layer 1A: CSS fallback crisp album art backdrop (shown when WebGL unavailable) */}
       {!showYouTubeVideo && (
         <>
           <div
             ref={backdropPulseRef}
             aria-hidden="true"
             style={{
-              transform: 'translate3d(0px, 0px, 0) scale(1.11)',
+              transform: 'translate3d(0px, 0px, 0) scale(1.04)',
               transformOrigin: 'center center',
             }}
             className="pointer-events-none absolute inset-0 will-change-transform"
@@ -1699,7 +1826,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
                   alt=""
                   aria-hidden="true"
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: reducedMotion ? 0.88 : 0.94 }}
+                  animate={{ opacity: reducedMotion ? 0.92 : 0.96 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: reducedMotion ? 0.45 : 0.9 }}
                   style={{
@@ -1726,26 +1853,22 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
             </AnimatePresence>
           </div>
 
-          {/* CSS fallback soft album-palette atmospheric glow tint */}
-          <div
-            aria-hidden="true"
-            style={{
-              background: [
-                `radial-gradient(ellipse 85% 75% at 50% 44%, ${palette.primary}99 0%, transparent 62%)`,
-                `radial-gradient(ellipse 70% 60% at 62% 72%, ${palette.secondary}88 0%, transparent 65%)`,
-              ].join(', '),
-              mixBlendMode: 'soft-light',
-              opacity: 0.26,
-            }}
-            className="pointer-events-none absolute inset-0 z-[5]"
-          />
-
-          {/* CSS fallback light cinematic vignette */}
+          {/* CSS fallback crisp diagonal glass sheen */}
           <div
             aria-hidden="true"
             style={{
               background:
-                'radial-gradient(ellipse 76% 70% at 50% 48%, rgba(4,2,8,0.06) 0%, rgba(4,2,8,0.28) 66%, rgba(2,2,6,0.62) 100%)',
+                'linear-gradient(128deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.0) 28%, rgba(255,255,255,0.05) 48%, rgba(255,255,255,0.0) 68%, rgba(255,255,255,0.06) 100%)',
+            }}
+            className="pointer-events-none absolute inset-0 z-[5]"
+          />
+
+          {/* CSS fallback top & bottom optical scrims for HUD contrast */}
+          <div
+            aria-hidden="true"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(4,4,8,0.42) 0%, rgba(4,4,8,0.0) 18%, rgba(4,4,8,0.0) 84%, rgba(2,2,6,0.28) 100%)',
             }}
             className="pointer-events-none absolute inset-0 z-[5]"
           />
@@ -1834,15 +1957,21 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
         )}
       </div>
 
-      {/* Layer 3: Editorial Artist / Song Title Signature (elevated in gaps, whispered under hero lyrics) */}
+      {/* Foreground Stage Wrapper: smoothly centered inside open viewport beside sidebar */}
+      <div
+        style={{ paddingLeft: `${contentLeftOffset}px` }}
+        className="pointer-events-none relative z-30 h-full w-full transition-[padding-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      >
+      <div className="relative h-full w-full">
+      {/* Layer 3: Editorial Artist / Song Title Signature (elevated in gaps, whispered cleanly below exit lane) */}
       {track && !isLoading && (
         <motion.div
           aria-hidden="true"
           initial={false}
           animate={
             showElevatedSignature
-              ? { top: '50%', y: '-50%', scale: 1.18, opacity: 0.92 }
-              : { top: '63%', y: '0%', scale: 1, opacity: 1 }
+              ? { top: '48%', y: '-50%', scale: 1.18, opacity: 0.94 }
+              : { top: '68%', y: '0%', scale: 1, opacity: 1 }
           }
           transition={
             reducedMotion
@@ -1853,26 +1982,24 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
         >
           <span
             style={{
-              textShadow: showElevatedSignature
-                ? '0 2px 24px rgba(0,0,0,0.42), 0 0 28px rgba(255,255,255,0.2)'
-                : '0 2px 14px rgba(0,0,0,0.38)',
+              textShadow: '0 2px 12px rgba(0,0,0,0.92), 0 0 22px rgba(0,0,0,0.65)',
             }}
             className={`truncate max-w-full font-semibold uppercase tracking-[0.26em] transition-colors duration-500 ${
               showElevatedSignature
                 ? 'text-[clamp(1.1rem,2.4vw,2rem)] text-white/95'
-                : 'text-[clamp(0.7rem,1.05vw,0.92rem)] text-white/52'
+                : 'text-[clamp(0.7rem,1.05vw,0.92rem)] text-white/82'
             }`}
           >
             {track.artist}
           </span>
           <span
             style={{
-              textShadow: '0 2px 12px rgba(0,0,0,0.35)',
+              textShadow: '0 2px 10px rgba(0,0,0,0.90), 0 0 18px rgba(0,0,0,0.58)',
             }}
             className={`mt-1 truncate max-w-full font-medium uppercase tracking-[0.34em] transition-colors duration-500 ${
               showElevatedSignature
-                ? 'text-[clamp(0.68rem,1.1vw,0.9rem)] text-white/70'
-                : 'text-[clamp(0.56rem,0.78vw,0.68rem)] text-white/34'
+                ? 'text-[clamp(0.68rem,1.1vw,0.9rem)] text-white/82'
+                : 'text-[clamp(0.56rem,0.78vw,0.68rem)] text-white/62'
             }`}
           >
             {track.title}
@@ -1887,7 +2014,10 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
           className="pointer-events-none relative z-30 flex h-full w-full items-center justify-center px-6"
         >
           {isLoading ? (
-            <p className="text-xs uppercase tracking-[0.28em] text-white/68">
+            <p
+              style={{ textShadow: '0 2px 10px rgba(0,0,0,0.92)' }}
+              className="text-xs font-medium uppercase tracking-[0.28em] text-white/88"
+            >
               Syncing kinetic lyrics...
             </p>
           ) : (
@@ -1920,7 +2050,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
                     style={WORD_FONT_STYLE}
                     className="relative inline-flex cursor-pointer items-center justify-center border-0 bg-transparent px-3 py-1 font-extrabold leading-[0.96] tracking-[-0.045em] text-white focus:outline-none"
                   >
-                    {/* Static pre-blurred velocity-driven comet trails (opacity & transform only) */}
+                    {/* Static pre-blurred velocity-driven luminous comet trails (screen-blended, zero grey mud) */}
                     {enableBlurLayers &&
                       trailBlurLevels.map((blurPx, trailIdx) => (
                         <span
@@ -1935,15 +2065,24 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
                           style={{
                             opacity: 0,
                             filter: `blur(${blurPx}px)`,
+                            mixBlendMode: 'screen',
                             backfaceVisibility: 'hidden',
+                            color:
+                              trailIdx === 0
+                                ? '#ffffff'
+                                : 'color-mix(in srgb, #ffffff 68%, var(--kinetic-accent) 32%)',
+                            textShadow:
+                              trailIdx === 0
+                                ? '0 0 22px var(--kinetic-accent)'
+                                : '0 0 28px var(--kinetic-accent)',
                           }}
-                          className="pointer-events-none absolute inset-0 inline-flex items-center justify-center px-3 py-1 text-white will-change-[transform,opacity]"
+                          className="pointer-events-none absolute inset-0 inline-flex items-center justify-center px-3 py-1 will-change-[transform,opacity]"
                         >
                           {renderWordContent(word, true)}
                         </span>
                       ))}
 
-                    {/* Static pre-blurred DOF & motion-smear crossfade layer */}
+                    {/* Static pre-blurred DOF & luminous motion-smear crossfade layer */}
                     {enableBlurLayers && (
                       <span
                         ref={(el) => {
@@ -1956,6 +2095,7 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
                         style={{
                           opacity: 0,
                           filter: 'blur(4px)',
+                          mixBlendMode: 'screen',
                           backfaceVisibility: 'hidden',
                         }}
                         className="pointer-events-none absolute inset-0 inline-flex items-center justify-center px-3 py-1 text-white will-change-[transform,opacity]"
@@ -1963,6 +2103,29 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
                         {renderWordContent(word, true)}
                       </span>
                     )}
+
+                    {/* Pre-blurred arrival glow halo (opacity & transform only, blooms radiantly as word comes up) */}
+                    <span
+                      ref={(el) => {
+                        const entry = el
+                          ? registerWordNode(word.id)
+                          : wordNodeRefs.current.get(word.id);
+                        if (entry) entry.glow = el;
+                      }}
+                      aria-hidden="true"
+                      style={{
+                        opacity: 0,
+                        color: '#FFFFFF',
+                        filter: performanceMode === 'low' ? undefined : 'blur(7px)',
+                        textShadow:
+                          '0 0 14px rgba(255,255,255,0.96), 0 0 32px rgba(255,255,255,0.74), 0 0 58px color-mix(in srgb, #ffffff 45%, var(--kinetic-accent) 55%)',
+                        mixBlendMode: 'screen',
+                        backfaceVisibility: 'hidden',
+                      }}
+                      className="pointer-events-none absolute inset-0 inline-flex items-center justify-center px-3 py-1 will-change-[transform,opacity]"
+                    >
+                      {renderWordContent(word, true)}
+                    </span>
 
                     {/* Crisp hero foreground layer */}
                     <span
@@ -1975,6 +2138,8 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
                       style={{
                         opacity: 1,
                         color: '#FFFFFF',
+                        WebkitTextStroke: '1.25px rgba(0, 0, 0, 0.34)',
+                        paintOrder: 'stroke fill',
                         textShadow: WORD_TEXT_SHADOW,
                         backfaceVisibility: 'hidden',
                       }}
@@ -1989,6 +2154,8 @@ export const KineticFlowStage = memo(function KineticFlowStage() {
           )}
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 });

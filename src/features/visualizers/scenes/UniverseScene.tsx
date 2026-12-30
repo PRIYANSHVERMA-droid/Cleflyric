@@ -227,7 +227,7 @@ function emitInstanceColor(mat: THREE.MeshStandardMaterial, k: number) {
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
        #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
-         totalEmissiveRadiance += vColor * ${k.toFixed(2)};
+         totalEmissiveRadiance += vColor.rgb * ${k.toFixed(2)};
        #endif`
     );
   };

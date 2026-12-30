@@ -49,8 +49,137 @@ const APP_SINGLETON_BY_PATH = new Map(
 const ALL_RUNTIME_KEYS = new Set([...SHARED_PACKAGES, ...APP_SINGLETONS.keys()]);
 
 /**
- * Downloadable Theme Pack Definitions (19 themes).
- * The 6 Core Themes (ambient, party, lyrics, star, universe, kinetic-flow) ship built-in.
+ * Core Built-in Theme Pack Definitions (6 themes).
+ * Built alongside downloadable packs so built-in themes can receive theme-only OTA updates
+ * without requiring a full app update.
+ */
+const CORE_THEME_PACKS = [
+  {
+    id: 'ambient',
+    version: '1.0.0',
+    label: 'Ambient',
+    shortLabel: 'Ambient',
+    title: 'AMBIENT',
+    subtitle: 'Organic Aurora Mist & Silk Ribbons',
+    description:
+      'A calming, weightless atmosphere of flowing aurora curtains, translucent silk ribbons, and bioluminescent bokeh orbs.',
+    tags: ['Aurora Shader', 'Silk Ribbons', 'Meditative'],
+    tintClass: 'from-violet-600/18 via-indigo-900/10 to-transparent',
+    iconName: 'Leaf',
+    supportsLyricsOverlay: false,
+    supportsAudioReactivity: true,
+    performanceCost: 'medium',
+    renderKind: 'core-scene',
+    sourceFile: 'src/features/visualizers/scenes/AmbientScene.tsx',
+    exportName: 'default',
+  },
+  {
+    id: 'party',
+    version: '1.0.0',
+    label: 'Party',
+    shortLabel: 'Party',
+    title: 'PARTY',
+    subtitle: 'Neon Particle Vortex & Dynamic Lighting',
+    description:
+      'High-energy geometric torus knots, orbiting neon point lights, and a luminous particle vortex built for vibrant motion.',
+    tags: ['Neon Vortex', 'Dynamic Lights', 'High Energy'],
+    tintClass: 'from-fuchsia-600/18 via-blue-700/10 to-transparent',
+    iconName: 'Zap',
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'high',
+    renderKind: 'core-scene',
+    customCamera: true,
+    hasLyricsOverlayComponent: true,
+    sourceFile: 'src/features/visualizers/scenes/PartyScene.tsx',
+    exportName: 'default',
+    lyricsOverlayFile: 'src/features/lyrics/PartyLyricsStage.tsx',
+    lyricsOverlayExport: 'PartyLyricsStage',
+  },
+  {
+    id: 'lyrics',
+    version: '1.0.0',
+    label: 'Lyrics',
+    shortLabel: 'Lyrics',
+    title: 'LYRICS',
+    subtitle: 'Cinematic Typography & Nebula Backdrop',
+    description:
+      'Large, centered expressive typography set against a slow-moving GLSL nebula ribbon with synced highlighting.',
+    tags: ['Editorial Type', 'Nebula Shader', 'Focused'],
+    tintClass: 'from-sky-500/16 via-indigo-900/10 to-transparent',
+    iconName: 'MicVocal',
+    supportsLyricsOverlay: false,
+    supportsAudioReactivity: true,
+    performanceCost: 'low',
+    renderKind: 'core-scene',
+    sourceFile: 'src/features/visualizers/scenes/LyricsBackdropScene.tsx',
+    exportName: 'default',
+  },
+  {
+    id: 'star',
+    version: '1.0.0',
+    label: 'Star',
+    shortLabel: 'Star',
+    title: 'STAR',
+    subtitle: 'Spiral Galaxy, Shooting Stars & Constellations',
+    description:
+      'A deep-space spiral galaxy where shooting stars fall on song beats and constellation lyrics adapt to each track.',
+    tags: ['Galaxy', 'Shooting Stars', 'Constellations'],
+    tintClass: 'from-rose-500/16 via-indigo-900/10 to-transparent',
+    iconName: 'Star',
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'medium',
+    renderKind: 'core-scene',
+    hasLyricsOverlayComponent: true,
+    sourceFile: 'src/features/visualizers/scenes/StarScene.tsx',
+    exportName: 'default',
+    lyricsOverlayFile: 'src/features/lyrics/StarLyricsStage.tsx',
+    lyricsOverlayExport: 'StarLyricsStage',
+  },
+  {
+    id: 'universe',
+    version: '1.0.0',
+    label: '3D Universe',
+    shortLabel: '3D',
+    title: '3D UNIVERSE',
+    subtitle: 'Iridescent Ribbons & Glowing Atmosphere',
+    description:
+      'An atmospheric 3D space featuring sweeping iridescent light ribbons, an eclipsed planet orb, and luminous motes.',
+    tags: ['Iridescent GLSL', '3D Ribbons', 'Cinematic Camera'],
+    tintClass: 'from-cyan-500/16 via-violet-800/10 to-transparent',
+    iconName: 'Globe2',
+    supportsLyricsOverlay: false,
+    supportsAudioReactivity: true,
+    performanceCost: 'high',
+    renderKind: 'core-scene',
+    isInteractive: true,
+    sourceFile: 'src/features/visualizers/scenes/UniverseScene.tsx',
+    exportName: 'default',
+  },
+  {
+    id: 'kinetic-flow',
+    version: '1.1.0',
+    label: 'Kinetic Flow',
+    shortLabel: 'Kinetic',
+    title: 'KINETIC FLOW',
+    subtitle: 'Crystal Flowing Glass, HD Album Art & 3D Z-Tunnel',
+    description:
+      'Crystal-clear HD album artwork behind sweeping WebGL optical glass waves, paired with critically-damped 3D Z-tunnel lyrics, monochrome glyphs, in-between emojis, and beat-flowing edge light.',
+    tags: ['Flowing Glass', 'HD Cover', '3D Z-Tunnel'],
+    tintClass: 'from-rose-500/20 via-amber-500/12 to-transparent',
+    iconName: 'Flame',
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'medium',
+    renderKind: 'stage',
+    sourceFile: 'src/features/lyrics/KineticFlowStage.tsx',
+    exportName: 'KineticFlowStage',
+  },
+];
+
+/**
+ * Downloadable Theme Pack Definitions (20 themes).
  */
 const DOWNLOADABLE_THEMES = [
   {
@@ -453,6 +582,26 @@ const DOWNLOADABLE_THEMES = [
     sourceFile: 'src/features/visualizers/NucleosynthesisStage.tsx',
     exportName: 'NucleosynthesisStage',
   },
+  {
+    id: 'spatial-type',
+    version: '1.6.1',
+    label: 'Spatial Type',
+    shortLabel: 'Spatial',
+    title: 'SPATIAL TYPE',
+    subtitle: 'Frosted-Glass 2D Kinetic Artboard & Fluid Light Shader',
+    description:
+      'A cinema-grade infinite 2D lyric artboard with permanent layout anchoring, single-spring whip-glides, frosted-glass backlit word bloom, WebGL volumetric aura, and 6 song personalities.',
+    tags: ['Spatial Camera', 'Kinetic Type', 'Song-Reactive'],
+    tintClass: 'from-rose-500/20 via-amber-500/14 to-transparent',
+    iconName: 'Type',
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'low',
+    renderKind: 'stage',
+    isInteractive: true,
+    sourceFile: 'src/features/lyrics/SpatialTypeStage.tsx',
+    exportName: 'SpatialTypeStage',
+  },
 ];
 
 // -------- CRC32 & Pure-Node PKZIP Writer --------
@@ -841,11 +990,13 @@ async function buildSingleTheme(theme) {
   }
 }
 
+const ALL_THEMES = [...CORE_THEME_PACKS, ...DOWNLOADABLE_THEMES];
+
 async function main() {
   // Rebuilding one installed theme must not remove other local packs.
   const single = process.argv.find((arg) => arg.startsWith('--only='));
   if (single) {
-    const theme = DOWNLOADABLE_THEMES.find((item) => item.id === single.slice(7));
+    const theme = ALL_THEMES.find((item) => item.id === single.slice(7));
     if (!theme) throw new Error('Unknown theme ' + single);
     const file = path.join(OUT_DIR, 'catalog.json');
     await fs.promises.mkdir(OUT_DIR, { recursive: true });
@@ -863,9 +1014,9 @@ async function main() {
   await fs.promises.rm(OUT_DIR, { recursive: true, force: true });
   await fs.promises.mkdir(OUT_DIR, { recursive: true });
 
-  console.log(`Building ${DOWNLOADABLE_THEMES.length} downloadable CLEFLYRIC theme packs...\n`);
+  console.log(`Building ${ALL_THEMES.length} CLEFLYRIC theme packs (${CORE_THEME_PACKS.length} core + ${DOWNLOADABLE_THEMES.length} downloadable)...\n`);
   const catalogEntries = [];
-  for (const theme of DOWNLOADABLE_THEMES) {
+  for (const theme of ALL_THEMES) {
     catalogEntries.push(await buildSingleTheme(theme));
   }
 

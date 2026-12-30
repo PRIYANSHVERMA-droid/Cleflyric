@@ -26,7 +26,8 @@ export type KnownVisualizerMode =
   | 'hogwarts'
   | 'sakura'
   | 'periodic-table'
-  | 'nucleosynthesis';
+  | 'nucleosynthesis'
+  | 'spatial-type';
 
 export type VisualizerMode = KnownVisualizerMode | (string & {});
 
@@ -246,6 +247,7 @@ export interface YtMusicConnectionStatus {
 export interface LyricLine {
   timeMs: number | null;
   text: string;
+  wordTimings?: { startsMs: number[]; endMs?: number };
 }
 
 export interface LyricsResult {

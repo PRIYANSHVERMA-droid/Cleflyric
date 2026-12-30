@@ -67,15 +67,6 @@ export interface ThemeCatalogResponse {
   error?: string;
 }
 
-const CORE_THEME_IDS = new Set([
-  'ambient',
-  'party',
-  'lyrics',
-  'star',
-  'universe',
-  'kinetic-flow',
-]);
-
 const DEFAULT_THEME_CATALOG_URL =
   'https://github.com/PRIYANSHVERMA-droid/Cleflyric/releases/download/themes-v1/catalog.json';
 
@@ -417,9 +408,6 @@ export async function installTheme(
   if (!THEME_ID_RE.test(themeId)) {
     return { ok: false, error: 'Invalid theme ID.' };
   }
-  if (CORE_THEME_IDS.has(themeId)) {
-    return { ok: false, error: 'Core built-in themes are already installed.' };
-  }
 
   if (!cachedCatalog) {
     const fetched = await fetchThemeCatalog();
@@ -584,9 +572,6 @@ export async function uninstallTheme(themeId: string): Promise<{ ok: boolean; er
   if (!THEME_ID_RE.test(themeId)) {
     return { ok: false, error: 'Invalid theme ID.' };
   }
-  if (CORE_THEME_IDS.has(themeId)) {
-    return { ok: false, error: 'Core built-in themes cannot be uninstalled.' };
-  }
   try {
     const themeDir = path.resolve(getThemesDir(), themeId);
     const baseDir = path.resolve(getThemesDir());
@@ -638,6 +623,7 @@ export function registerThemeProtocol(): void {
         status: 200,
         headers: {
           'Content-Type': contentType,
+          'Access-Control-Allow-Origin': '*',
           'Cache-Control': 'no-store',
         },
       });

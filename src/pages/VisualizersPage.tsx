@@ -32,6 +32,8 @@ import { resolveThemeAsset } from '@/utils/themeAssets';
 import {
   compareSemver,
   formatThemeBytes,
+  getBundledCoreThemeVersion,
+  getEffectiveCoreThemeOverride,
   getInstalledThemeDefinitions,
   isCoreTheme,
   resolveThemeIcon,
@@ -125,6 +127,20 @@ export function VisualizersPage() {
     [downloadableCatalog]
   );
 
+  const updatableThemes = useMemo(() => {
+    const list: Array<{ id: string; label: string; targetVersion: string }> = [];
+    for (const exp of installedDefs) {
+      const effectiveVersion = exp.version ?? installedById.get(exp.id)?.version ?? '1.0.0';
+      const catalogRec = catalogById.get(exp.id);
+      if (catalogRec && compareSemver(catalogRec.version, effectiveVersion) > 0) {
+        list.push({ id: exp.id, label: exp.label, targetVersion: catalogRec.version });
+      }
+    }
+    return list;
+  }, [installedDefs, installedById, catalogById]);
+  const updatesCount = updatableThemes.length;
+  const [updatingAll, setUpdatingAll] = useState(false);
+
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return downloadableCatalog.filter((entry) => {
@@ -188,6 +204,41 @@ export function VisualizersPage() {
     }
   };
 
+  const handleRevertCoreTheme = async (themeId: string, label: string) => {
+    const res = await uninstallTheme(themeId);
+    if (res.ok) {
+      const bundledVersion = getBundledCoreThemeVersion(themeId) ?? '1.0.0';
+      toast.info(`Reverted ${label} to built-in v${bundledVersion}`, {
+        description: 'Theme switched back to the bundled version immediately.',
+      });
+    } else {
+      toast.error(`Could not revert ${label}`, { description: res.error });
+    }
+  };
+
+  const handleUpdateAllThemes = async () => {
+    if (updatingAll || updatableThemes.length === 0) return;
+    setUpdatingAll(true);
+    let updated = 0;
+    try {
+      for (const item of updatableThemes) {
+        const res = await installTheme(item.id);
+        if (res.ok) {
+          updated++;
+        } else {
+          toast.error(`Failed to update ${item.label}`, { description: res.error });
+        }
+      }
+      if (updated > 0) {
+        toast.success(`Updated ${updated} theme${updated === 1 ? '' : 's'}`, {
+          description: 'All updates are live immediately — no app update needed.',
+        });
+      }
+    } finally {
+      setUpdatingAll(false);
+    }
+  };
+
   const sourceLabel =
     themeCatalogSource === 'remote'
       ? 'GitHub Releases'
@@ -221,7 +272,10 @@ export function VisualizersPage() {
             options={[
               {
                 value: 'installed',
-                label: `Installed (${installedDefs.length})`,
+                label:
+                  updatesCount > 0
+                    ? `Installed (${installedDefs.length}) • ${updatesCount} update${updatesCount === 1 ? '' : 's'}`
+                    : `Installed (${installedDefs.length})`,
                 icon: <Sparkles />,
               },
               {
@@ -234,16 +288,63 @@ export function VisualizersPage() {
         </div>
 
         {activeTab === 'installed' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-5">
+            <div className="glass-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-white/90">
+                  {updatesCount > 0
+                    ? `${updatesCount} theme update${updatesCount === 1 ? '' : 's'} ready`
+                    : 'All installed themes are up to date'}
+                </p>
+                <p className="text-[11px] text-white/55">
+                  {updatesCount > 0
+                    ? 'Update themes individually without updating the whole app.'
+                    : 'Built-in and downloaded themes check for theme-only updates here.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {updatesCount > 0 && (
+                  <GlassButton
+                    size="sm"
+                    material="tinted"
+                    disabled={updatingAll}
+                    className="bg-violet-600 text-white"
+                    icon={<Download />}
+                    iconPosition="start"
+                    onClick={() => void handleUpdateAllThemes()}
+                  >
+                    {updatingAll ? 'Updating…' : `Update All (${updatesCount})`}
+                  </GlassButton>
+                )}
+                <GlassButton
+                  size="sm"
+                  material="clear"
+                  icon={
+                    <RefreshCw
+                      className={themeCatalogStatus === 'loading' ? 'animate-spin' : ''}
+                    />
+                  }
+                  iconPosition="start"
+                  disabled={themeCatalogStatus === 'loading' || updatingAll}
+                  onClick={() => void refreshThemeCatalog()}
+                >
+                  Check for Updates
+                </GlassButton>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {installedDefs.map((exp, idx) => {
               const Icon = exp.icon;
               const active = visualizer === exp.id;
               const installedRec = installedById.get(exp.id);
+              const coreOverride = exp.isBuiltIn
+                ? getEffectiveCoreThemeOverride(exp.id, installedThemes)
+                : undefined;
+              const effectiveVersion = exp.version ?? installedRec?.version ?? '1.0.0';
               const catalogRec = catalogById.get(exp.id);
               const hasUpdate = Boolean(
-                installedRec &&
-                  catalogRec &&
-                  compareSemver(catalogRec.version, installedRec.version) > 0
+                catalogRec && compareSemver(catalogRec.version, effectiveVersion) > 0
               );
               const download = themeDownloads[exp.id];
               const isBusy =
@@ -251,6 +352,22 @@ export function VisualizersPage() {
                 (download.status === 'downloading' ||
                   download.status === 'verifying' ||
                   download.status === 'extracting');
+              const statusText =
+                download?.status === 'downloading'
+                  ? `Downloading ${download.percent}%`
+                  : download?.status === 'verifying'
+                    ? 'Verifying SHA-256…'
+                    : download?.status === 'extracting'
+                      ? 'Extracting…'
+                      : download?.status === 'error'
+                        ? download.error || 'Update failed'
+                        : null;
+              const showFooter =
+                !exp.isBuiltIn ||
+                hasUpdate ||
+                Boolean(coreOverride) ||
+                Boolean(isBusy) ||
+                download?.status === 'error';
 
               return (
                 <motion.div
@@ -299,7 +416,11 @@ export function VisualizersPage() {
                             </span>
                           )}
                           <span className="rounded-full border border-white/12 bg-black/30 px-2.5 py-0.5 text-[10px] font-medium text-white/75">
-                            {exp.isBuiltIn ? 'Built-in' : 'Downloaded'}
+                            {exp.isBuiltIn
+                              ? coreOverride
+                                ? 'Built-in · Updated'
+                                : 'Built-in'
+                              : 'Downloaded'}
                           </span>
                         </div>
                       </div>
@@ -336,39 +457,73 @@ export function VisualizersPage() {
                         <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5">
                           {exp.performanceCost} GPU
                         </span>
-                        {!exp.isBuiltIn && installedRec && (
-                          <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5 font-mono">
-                            v{installedRec.version} &bull; {formatThemeBytes(installedRec.installedSizeBytes)}
-                          </span>
-                        )}
+                        <span className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5 font-mono">
+                          v{effectiveVersion}
+                          {installedRec && (!exp.isBuiltIn || coreOverride)
+                            ? ` • ${formatThemeBytes(installedRec.installedSizeBytes)}`
+                            : ''}
+                        </span>
                       </div>
                     </button>
 
-                    {!exp.isBuiltIn && (
-                      <div className="mt-5 flex items-center justify-end gap-2 border-t border-white/[0.08] pt-4">
-                        {hasUpdate && (
-                          <GlassButton
-                            size="sm"
-                            material="tinted"
-                            disabled={Boolean(isBusy)}
-                            className="bg-violet-600 text-white"
-                            icon={<Download />}
-                            iconPosition="start"
-                            onClick={() => void handleInstallTheme(exp.id, exp.label, true)}
-                          >
-                            {isBusy ? 'Updating…' : `Update v${catalogRec?.version}`}
-                          </GlassButton>
+                    {showFooter && (
+                      <div className="mt-5 space-y-2.5 border-t border-white/[0.08] pt-4">
+                        {isBusy && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] text-white/75">
+                              <span>{statusText}</span>
+                              <span className="font-mono">{download.percent}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-[width] duration-200"
+                                style={{ width: `${Math.max(5, download.percent)}%` }}
+                              />
+                            </div>
+                          </div>
                         )}
-                        <GlassButton
-                          size="sm"
-                          material="clear"
-                          disabled={Boolean(isBusy)}
-                          icon={<Trash2 />}
-                          iconPosition="start"
-                          onClick={() => void handleUninstallTheme(exp.id, exp.label)}
-                        >
-                          Uninstall
-                        </GlassButton>
+                        {download?.status === 'error' && statusText && (
+                          <p className="text-[11px] text-rose-300">{statusText}</p>
+                        )}
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {hasUpdate && (
+                            <GlassButton
+                              size="sm"
+                              material="tinted"
+                              disabled={Boolean(isBusy) || updatingAll}
+                              className="bg-violet-600 text-white"
+                              icon={<Download />}
+                              iconPosition="start"
+                              onClick={() => void handleInstallTheme(exp.id, exp.label, true)}
+                            >
+                              {isBusy ? 'Updating…' : `Update v${catalogRec?.version}`}
+                            </GlassButton>
+                          )}
+                          {exp.isBuiltIn && coreOverride && (
+                            <GlassButton
+                              size="sm"
+                              material="clear"
+                              disabled={Boolean(isBusy) || updatingAll}
+                              icon={<RotateCcw />}
+                              iconPosition="start"
+                              onClick={() => void handleRevertCoreTheme(exp.id, exp.label)}
+                            >
+                              Revert to Built-in
+                            </GlassButton>
+                          )}
+                          {!exp.isBuiltIn && (
+                            <GlassButton
+                              size="sm"
+                              material="clear"
+                              disabled={Boolean(isBusy) || updatingAll}
+                              icon={<Trash2 />}
+                              iconPosition="start"
+                              onClick={() => void handleUninstallTheme(exp.id, exp.label)}
+                            >
+                              Uninstall
+                            </GlassButton>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -396,6 +551,7 @@ export function VisualizersPage() {
                 </p>
               </div>
             </button>
+          </div>
           </div>
         ) : (
           <div className="space-y-5">

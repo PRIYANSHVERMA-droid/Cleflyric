@@ -2,6 +2,7 @@ import {
   AppWindow,
   Atom,
   BookOpen,
+  CloudRain,
   CreditCard,
   Disc3,
   Droplets,
@@ -34,6 +35,7 @@ export const THEME_ICON_MAP: Record<string, typeof Sparkles> = {
   AppWindow,
   Atom,
   BookOpen,
+  CloudRain,
   CreditCard,
   Disc3,
   Droplets,
@@ -105,6 +107,7 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     performanceCost: 'medium',
     isBuiltIn: true,
     renderKind: 'core-scene',
+    version: '1.0.0',
   },
   {
     id: 'party',
@@ -124,6 +127,7 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     isBuiltIn: true,
     renderKind: 'core-scene',
     customCamera: true,
+    version: '1.0.0',
   },
   {
     id: 'lyrics',
@@ -142,6 +146,7 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     performanceCost: 'low',
     isBuiltIn: true,
     renderKind: 'core-scene',
+    version: '1.0.0',
   },
   {
     id: 'star',
@@ -160,6 +165,7 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     performanceCost: 'medium',
     isBuiltIn: true,
     renderKind: 'core-scene',
+    version: '1.0.0',
   },
   {
     id: 'universe',
@@ -179,16 +185,17 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     isBuiltIn: true,
     renderKind: 'core-scene',
     isInteractive: true,
+    version: '1.0.0',
   },
   {
     id: 'kinetic-flow',
     label: 'Kinetic Flow',
     shortLabel: 'Kinetic',
     title: 'KINETIC FLOW',
-    subtitle: 'Liquid-Glass Flow Backdrop, 3D Z-Tunnel & Monochrome Glyphs',
+    subtitle: 'Crystal Flowing Glass, HD Album Art & 3D Z-Tunnel',
     description:
-      'Glossy WebGL liquid-glass flow refracting vibrant album art behind critically-damped 3D Z-tunnel lyrics with pre-blurred GPU motion-blur trails, solid white monochrome glyphs, in-between emojis, and beat-flowing edge light.',
-    tags: ['Liquid Glass', '3D Z-Tunnel', 'Monochrome Glyphs'],
+      'Crystal-clear HD album artwork behind sweeping WebGL optical glass waves, paired with critically-damped 3D Z-tunnel lyrics, monochrome glyphs, in-between emojis, and beat-flowing edge light.',
+    tags: ['Flowing Glass', 'HD Cover', '3D Z-Tunnel'],
     tintClass: 'from-rose-500/20 via-amber-500/12 to-transparent',
     iconName: 'Flame',
     icon: Flame,
@@ -197,6 +204,7 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     performanceCost: 'medium',
     isBuiltIn: true,
     renderKind: 'stage',
+    version: '1.1.0',
   },
 ];
 
@@ -239,13 +247,63 @@ export function catalogEntryToThemeDefinition(
   };
 }
 
+export function getBundledCoreThemeVersion(id: string): string | undefined {
+  return CORE_THEME_REGISTRY.find((t) => t.id === id)?.version;
+}
+
+export function getEffectiveCoreThemeOverride(
+  id: string,
+  installed: InstalledThemeRecord[]
+): InstalledThemeRecord | undefined {
+  if (!CORE_THEME_IDS.has(id)) return undefined;
+  const override = installed.find((t) => t.id === id);
+  if (!override) return undefined;
+  const bundledVersion = getBundledCoreThemeVersion(id) ?? '1.0.0';
+  return compareSemver(override.version, bundledVersion) > 0 ? override : undefined;
+}
+
+function mergeCoreThemeOverride(
+  core: ThemeDefinition,
+  override: InstalledThemeRecord
+): ThemeDefinition {
+  return {
+    ...core,
+    label: override.label,
+    shortLabel: override.shortLabel,
+    title: override.title,
+    subtitle: override.subtitle,
+    description: override.description,
+    tags: override.tags,
+    tintClass: override.tintClass,
+    iconName: override.iconName,
+    icon: resolveThemeIcon(override.iconName),
+    supportsLyricsOverlay: override.supportsLyricsOverlay,
+    supportsAudioReactivity: override.supportsAudioReactivity,
+    performanceCost: override.performanceCost,
+    isBuiltIn: true,
+    renderKind: core.renderKind,
+    isLightTheme: override.isLightTheme,
+    isInteractive: override.isInteractive,
+    usesGlyphViewport: override.usesGlyphViewport,
+    customCamera: override.customCamera,
+    hasLyricsOverlayComponent: override.hasLyricsOverlayComponent,
+    version: override.version,
+    sizeBytes: override.sizeBytes,
+    inDevelopment: override.inDevelopment,
+  };
+}
+
 export function getInstalledThemeDefinitions(
   installed: InstalledThemeRecord[]
 ): ThemeDefinition[] {
+  const cores = CORE_THEME_REGISTRY.map((core) => {
+    const override = getEffectiveCoreThemeOverride(core.id, installed);
+    return override ? mergeCoreThemeOverride(core, override) : core;
+  });
   const extras = installed
     .filter((entry) => !CORE_THEME_IDS.has(entry.id))
     .map((entry) => catalogEntryToThemeDefinition(entry, false));
-  return [...CORE_THEME_REGISTRY, ...extras];
+  return [...cores, ...extras];
 }
 
 export function findThemeDefinition(
@@ -254,7 +312,10 @@ export function findThemeDefinition(
   catalog: ThemeCatalogEntry[] = []
 ): ThemeDefinition | undefined {
   const core = CORE_THEME_REGISTRY.find((t) => t.id === id);
-  if (core) return core;
+  if (core) {
+    const override = getEffectiveCoreThemeOverride(id, installed);
+    return override ? mergeCoreThemeOverride(core, override) : core;
+  }
   const inst = installed.find((t) => t.id === id);
   if (inst) return catalogEntryToThemeDefinition(inst, false);
   const cat = catalog.find((t) => t.id === id);

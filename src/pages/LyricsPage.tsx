@@ -1,14 +1,17 @@
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Copy, Headphones, MicVocal, Minus, Plus, Sparkles, Star } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { DynamicThemeLyricsOverlay } from '@/components/visuals/DynamicThemeHost';
 import { LyricsStage } from '@/features/lyrics/LyricsStage';
 import { StarLyricsStage } from '@/features/lyrics/StarLyricsStage';
 import { useLyricsQuery } from '@/hooks/useLyricsQuery';
 import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { StarFormationOverride } from '@/types/cleflyric';
+import { getEffectiveCoreThemeOverride } from '@/utils/themeRegistry';
 
 const LYRICS_STYLE_OPTIONS = [
   { value: 'editorial', label: 'Editorial', icon: <MicVocal /> },
@@ -27,6 +30,11 @@ export function LyricsPage() {
   const starFormationOverride = useCleflyricStore((s) => s.starFormationOverride);
   const setStarFormationOverride = useCleflyricStore((s) => s.setStarFormationOverride);
   const hideHud = useCleflyricStore(selectShouldHideFullscreenHud);
+  const installedThemes = useCleflyricStore((s) => s.installedThemes);
+  const starCoreOverride = useMemo(
+    () => getEffectiveCoreThemeOverride('star', installedThemes),
+    [installedThemes]
+  );
   const { data: lyrics } = useLyricsQuery();
 
   const handleCopyLyrics = async () => {
@@ -191,7 +199,14 @@ export function LyricsPage() {
       <div className="mx-auto flex flex-1 min-h-0 w-full max-w-5xl flex-col">
         {styleMode === 'constellation' ? (
           <div className="relative flex-1 min-h-0 w-full rounded-[24px] border border-white/10 bg-black/25 overflow-hidden">
-            <StarLyricsStage withBackdrop={false} />
+            {starCoreOverride?.hasLyricsOverlayComponent ? (
+              <DynamicThemeLyricsOverlay
+                key={`${starCoreOverride.id}@${starCoreOverride.version}`}
+                themeRecord={starCoreOverride}
+              />
+            ) : (
+              <StarLyricsStage withBackdrop={false} />
+            )}
           </div>
         ) : (
           <div className="flex flex-1 min-h-0 w-full flex-col rounded-[24px] cleflyric-glass-panel p-6 sm:p-8">

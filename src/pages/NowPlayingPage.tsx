@@ -49,7 +49,7 @@ import { getElectronAPI } from '@/services/electronBridge';
 import { selectShouldHideFullscreenHud, useCleflyricStore } from '@/store/useCleflyricStore';
 import { formatDuration } from '@/utils/format';
 import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
-import { findThemeDefinition } from '@/utils/themeRegistry';
+import { findThemeDefinition, getEffectiveCoreThemeOverride, isCoreTheme } from '@/utils/themeRegistry';
 
 interface NowPlayingPageProps {
   onControl: (action: PlaybackAction, value?: number) => void;
@@ -71,6 +71,13 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
   const installedRecord = useMemo(
     () => installedThemes.find((t) => t.id === visualizer),
     [installedThemes, visualizer]
+  );
+  const coreOverride = useMemo(
+    () =>
+      isCoreTheme(visualizer)
+        ? getEffectiveCoreThemeOverride(visualizer, installedThemes)
+        : undefined,
+    [visualizer, installedThemes]
   );
   const isInteractiveTheme = Boolean(activeThemeDef?.isInteractive);
   const usesGlyphViewport = Boolean(activeThemeDef?.usesGlyphViewport);
@@ -229,7 +236,7 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
 
   if (!track) {
     return (
-      <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
+      <section className="pointer-events-auto relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -302,7 +309,14 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="relative z-10 flex h-full w-full flex-col min-h-0"
             >
-              <PartyLyricsStage />
+              {coreOverride?.hasLyricsOverlayComponent ? (
+                <DynamicThemeLyricsOverlay
+                  key={`${coreOverride.id}@${coreOverride.version}`}
+                  themeRecord={coreOverride}
+                />
+              ) : (
+                <PartyLyricsStage />
+              )}
             </motion.div>
           ) : visualizer === 'star' ? (
             <motion.div
@@ -313,18 +327,28 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="relative z-10 flex h-full w-full flex-col min-h-0"
             >
-              <StarLyricsStage withBackdrop={false} />
+              {coreOverride?.hasLyricsOverlayComponent ? (
+                <DynamicThemeLyricsOverlay
+                  key={`${coreOverride.id}@${coreOverride.version}`}
+                  themeRecord={coreOverride}
+                />
+              ) : (
+                <StarLyricsStage withBackdrop={false} />
+              )}
             </motion.div>
           ) : installedRecord?.hasLyricsOverlayComponent ? (
             <motion.div
-              key={`${installedRecord.id}-center`}
+              key={`${installedRecord.id}@${installedRecord.version}-center`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="relative z-10 flex h-full w-full flex-col min-h-0"
             >
-              <DynamicThemeLyricsOverlay themeRecord={installedRecord} />
+              <DynamicThemeLyricsOverlay
+                key={`${installedRecord.id}@${installedRecord.version}`}
+                themeRecord={installedRecord}
+              />
             </motion.div>
           ) : usesGlyphViewport ? (
             <div ref={setGlyphViewport} className="relative h-full w-full pointer-events-none" />
@@ -521,9 +545,9 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
       </div>
 
       {/* Bottom Floating Player Card + Separate Volume/Stage Pill */}
-      {visualizer !== 'dj' && visualizer !== 'universe' && (
+      {visualizer !== 'dj' && visualizer !== 'universe' && visualizer !== 'spatial-type' && (
       <div
-        className={`relative z-20 mx-auto w-full max-w-[1160px] flex items-end justify-between gap-4 pt-2 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`@container/player relative z-20 mx-auto w-full max-w-[1160px] flex items-end justify-between gap-4 pt-2 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           hideHud || miniPlayer ? 'translate-y-8 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100 pointer-events-auto'
         }`}
       >
@@ -554,7 +578,7 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
                       });
                     }}
                     title="Toggle Genre Auto / Artwork Dynamic Theme"
-                    className={`hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-medium border transition-colors duration-150 ${
+                    className={`hidden @min-[760px]/player:inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-medium border transition-colors duration-150 ${
                       themePreset === 'auto' || themePreset === 'dynamic'
                         ? 'border-violet-400/40 bg-violet-600/25 text-white'
                         : 'border-white/12 bg-white/[0.05] text-white/70 hover:text-white'
@@ -755,7 +779,7 @@ export function NowPlayingPage({ onControl }: NowPlayingPageProps) {
               onChange={handleVolumeChange}
               onDragStart={handleVolumeDragStart}
               onDragEnd={handleVolumeDragEnd}
-              className="w-28 lg:w-32"
+              className="w-14 @min-[640px]/player:w-28 @min-[800px]/player:w-32"
             />
           </div>
 

@@ -17,6 +17,7 @@ export interface TimedLine {
   endMs: number;
   durationMs: number;
   words: string[];
+  wordTimings?: LyricLine['wordTimings'];
 }
 
 export interface LyricPosition {
@@ -50,6 +51,7 @@ export function normalizeLyricLines(lines: LyricLine[]): LyricLine[] {
     .map((line, order) => ({
       timeMs: line.timeMs,
       text: line.text.trim(),
+      wordTimings: line.wordTimings,
       order,
     }))
     .filter((line) => line.text.length > 0)
@@ -66,7 +68,7 @@ export function normalizeLyricLines(lines: LyricLine[]): LyricLine[] {
       if (previous.text !== line.text) previous.text = `${previous.text} ${line.text}`;
       continue;
     }
-    normalized.push({ timeMs: line.timeMs, text: line.text });
+    normalized.push({ timeMs: line.timeMs, text: line.text, wordTimings: line.wordTimings });
   }
   return normalized;
 }
@@ -98,12 +100,12 @@ export function buildLineTimings(
     return timed;
   }
 
-  const nonEmpty: Array<{ text: string; timeMs: number }> = [];
+  const nonEmpty: Array<LyricLine & { timeMs: number }> = [];
   for (let i = 0; i < normalizedLines.length; i++) {
     const line = normalizedLines[i];
     const text = line.text;
     if (!text || line.timeMs === null) continue;
-    nonEmpty.push({ text, timeMs: line.timeMs });
+    nonEmpty.push({ ...line, timeMs: line.timeMs });
   }
 
   if (nonEmpty.length === 0) {
@@ -128,6 +130,7 @@ export function buildLineTimings(
       endMs,
       durationMs,
       words: splitLyricTokens(entry.text),
+      wordTimings: entry.wordTimings,
     };
   });
 }

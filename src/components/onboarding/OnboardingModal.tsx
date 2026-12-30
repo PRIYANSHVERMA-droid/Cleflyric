@@ -239,7 +239,7 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
                         <Sparkles className="mb-2.5 h-5 w-5 text-violet-glow" />
                         <div className="text-sm font-semibold text-white">6 Core Worlds + Store</div>
                         <p className="mt-1 text-xs leading-relaxed text-white/55">
-                          Six built-in visualizers plus 19 downloadable Theme Store packs.
+                          Six built-in visualizers plus 20 downloadable Theme Store packs.
                         </p>
                       </div>
                       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">

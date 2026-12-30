@@ -626,6 +626,7 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
     }));
     const res = await api.themes.install(themeId);
     if (res.ok && res.installed) {
+      unloadThemeResources(themeId);
       set((s) => {
         const downloads = { ...s.themeDownloads };
         delete downloads[themeId];
@@ -656,9 +657,6 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
   },
 
   uninstallTheme: async (themeId) => {
-    if (isCoreTheme(themeId)) {
-      return { ok: false, error: 'Built-in core themes cannot be uninstalled.' };
-    }
     const api = getElectronAPI();
     if (!api) {
       return { ok: false, error: 'Theme uninstall requires the desktop app.' };
@@ -667,6 +665,20 @@ export const useCleflyricStore = create<CleflyricStoreState>((set, get) => ({
     if (!res.ok) return res;
 
     unloadThemeResources(themeId);
+
+    // Reverting a built-in core theme removes only the override pack while keeping the theme active and pinned.
+    if (isCoreTheme(themeId)) {
+      set((s) => {
+        const downloads = { ...s.themeDownloads };
+        delete downloads[themeId];
+        return {
+          installedThemes: s.installedThemes.filter((t) => t.id !== themeId),
+          themeDownloads: downloads,
+        };
+      });
+      return { ok: true };
+    }
+
     const curTopBar = get().topBarThemes.filter((id) => id !== themeId);
     const nextTopBar = curTopBar.length > 0 ? curTopBar : ['universe'];
     saveStoredTopBarThemes(nextTopBar);

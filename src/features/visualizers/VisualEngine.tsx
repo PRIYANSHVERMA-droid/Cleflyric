@@ -15,7 +15,7 @@ import { VisualizerMode } from '@/types/cleflyric';
 import { resolveHogwartsHouse } from '@/utils/hogwartsHouses';
 import { resolveSakuraTimeMode, SAKURA_PROFILES } from '@/utils/sakuraMood';
 import { overlayTransition } from '@/utils/motion';
-import { isCoreTheme } from '@/utils/themeRegistry';
+import { getEffectiveCoreThemeOverride, isCoreTheme } from '@/utils/themeRegistry';
 import UniverseScene from './scenes/UniverseScene';
 
 const AmbientScene = lazy(() => import('./scenes/AmbientScene'));
@@ -123,6 +123,14 @@ export const VisualEngine = memo(function VisualEngine({
     () => installedThemes.find((t) => t.id === activeMode),
     [installedThemes, activeMode]
   );
+  const coreOverride = useMemo(
+    () =>
+      isCoreTheme(activeMode)
+        ? getEffectiveCoreThemeOverride(activeMode, installedThemes)
+        : undefined,
+    [activeMode, installedThemes]
+  );
+  const effectiveInstalledTheme = isCoreTheme(activeMode) ? coreOverride : installedTheme;
   const isUnknownMode = !isCoreTheme(activeMode) && !installedTheme;
   const effectiveMode = isUnknownMode ? 'universe' : activeMode;
 
@@ -137,7 +145,8 @@ export const VisualEngine = memo(function VisualEngine({
     effectiveMode === 'kinetic-flow' ||
     installedTheme?.renderKind === 'stage';
   const preserveCamera =
-    effectiveMode === 'party' || Boolean(installedTheme?.customCamera);
+    effectiveMode === 'party' ||
+    Boolean(effectiveInstalledTheme?.customCamera);
 
   const lowPerformance = performanceMode !== 'high';
 
@@ -186,6 +195,9 @@ export const VisualEngine = memo(function VisualEngine({
     if (effectiveMode === 'lyric-cinema') {
       return `radial-gradient(circle at 50% 45%, ${palette.primary}3d 0%, #1a0308 55%, #040103 100%)`;
     }
+    if (effectiveMode === 'spatial-type') {
+      return `radial-gradient(circle at 46% 48%, ${palette.primary}2e 0%, #09060a 58%, #040306 100%)`;
+    }
     if (effectiveMode === 'party') {
       return 'radial-gradient(circle at 20% 22%, rgba(236, 72, 153, 0.24) 0%, transparent 52%), radial-gradient(circle at 82% 72%, rgba(6, 182, 212, 0.22) 0%, transparent 54%), radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.16) 0%, #030306 78%)';
     }
@@ -226,10 +238,13 @@ export const VisualEngine = memo(function VisualEngine({
           className="absolute inset-0 will-change-[opacity]"
         >
           <Suspense fallback={<div className="pointer-events-none absolute inset-0" style={{ background: backdropGradient }} />}>
-            {effectiveMode === 'kinetic-flow' ? (
+            {effectiveMode === 'kinetic-flow' && !coreOverride ? (
               <KineticFlowStage />
-            ) : installedTheme ? (
-              <DynamicStageTheme key={installedTheme.id} themeRecord={installedTheme} />
+            ) : effectiveInstalledTheme ? (
+              <DynamicStageTheme
+                key={`${effectiveInstalledTheme.id}@${effectiveInstalledTheme.version}`}
+                themeRecord={effectiveInstalledTheme}
+              />
             ) : null}
           </Suspense>
         </motion.div>
@@ -267,26 +282,77 @@ export const VisualEngine = memo(function VisualEngine({
             <InvalidateOnActivation active={renderActive} />
             <CameraModeReset activeMode={effectiveMode} preserveCamera={preserveCamera} />
             <Suspense fallback={null}>
-              {effectiveMode === 'ambient' && (
-                <AmbientScene
-                  {...sceneProps}
-                  hasVideoBackdrop={Boolean(ambientVideoId && ambientVideoReady)}
-                />
-              )}
-              {effectiveMode === 'party' && <PartyScene {...sceneProps} />}
-              {effectiveMode === 'lyrics' && <LyricsBackdropScene {...sceneProps} />}
-              {effectiveMode === 'star' && (
-                <StarScene
-                  {...sceneProps}
-                  energy={vibeEnergy}
-                  trackId={trackId}
-                  particleDensity={particleDensity}
-                  starFormation={starFormationOverride}
-                />
-              )}
-              {effectiveMode === 'universe' && <UniverseScene {...sceneProps} />}
-              {installedTheme && installedTheme.renderKind === 'r3f-scene' && (
+              {effectiveMode === 'ambient' &&
+                (coreOverride ? (
+                  <DynamicR3FSceneTheme
+                    key={`${coreOverride.id}@${coreOverride.version}`}
+                    themeRecord={coreOverride}
+                    sceneProps={{
+                      ...sceneProps,
+                      hasVideoBackdrop: Boolean(ambientVideoId && ambientVideoReady),
+                    }}
+                  />
+                ) : (
+                  <AmbientScene
+                    {...sceneProps}
+                    hasVideoBackdrop={Boolean(ambientVideoId && ambientVideoReady)}
+                  />
+                ))}
+              {effectiveMode === 'party' &&
+                (coreOverride ? (
+                  <DynamicR3FSceneTheme
+                    key={`${coreOverride.id}@${coreOverride.version}`}
+                    themeRecord={coreOverride}
+                    sceneProps={sceneProps}
+                  />
+                ) : (
+                  <PartyScene {...sceneProps} />
+                ))}
+              {effectiveMode === 'lyrics' &&
+                (coreOverride ? (
+                  <DynamicR3FSceneTheme
+                    key={`${coreOverride.id}@${coreOverride.version}`}
+                    themeRecord={coreOverride}
+                    sceneProps={sceneProps}
+                  />
+                ) : (
+                  <LyricsBackdropScene {...sceneProps} />
+                ))}
+              {effectiveMode === 'star' &&
+                (coreOverride ? (
+                  <DynamicR3FSceneTheme
+                    key={`${coreOverride.id}@${coreOverride.version}`}
+                    themeRecord={coreOverride}
+                    sceneProps={{
+                      ...sceneProps,
+                      energy: vibeEnergy,
+                      trackId,
+                      particleDensity,
+                      starFormation: starFormationOverride,
+                    }}
+                  />
+                ) : (
+                  <StarScene
+                    {...sceneProps}
+                    energy={vibeEnergy}
+                    trackId={trackId}
+                    particleDensity={particleDensity}
+                    starFormation={starFormationOverride}
+                  />
+                ))}
+              {effectiveMode === 'universe' &&
+                (coreOverride ? (
+                  <DynamicR3FSceneTheme
+                    key={`${coreOverride.id}@${coreOverride.version}`}
+                    themeRecord={coreOverride}
+                    sceneProps={sceneProps}
+                  />
+                ) : (
+                  <UniverseScene {...sceneProps} />
+                ))}
+              {installedTheme && !isCoreTheme(activeMode) && installedTheme.renderKind === 'r3f-scene' && (
                 <DynamicR3FSceneTheme
+                  key={`${installedTheme.id}@${installedTheme.version}`}
                   themeRecord={installedTheme}
                   sceneProps={
                     effectiveMode === 'hogwarts'

@@ -11,7 +11,7 @@ const QUICK_MODES: Array<{ id: VisualizerMode; label: string; subtitle: string; 
   { id: 'party', label: 'Party Vortex', subtitle: 'Neon torus & pulse lights', icon: Zap },
   { id: 'ambient', label: 'Ambient', subtitle: 'Weightless Fresnel spheres', icon: Sparkles },
   { id: 'lyrics', label: 'Lyrics Stage', subtitle: 'Synced editorial typography', icon: MicVocal },
-  { id: 'kinetic-flow', label: 'Kinetic Flow', subtitle: 'Liquid-glass flow & 3D Z-tunnel lyrics', icon: Flame },
+  { id: 'kinetic-flow', label: 'Kinetic Flow', subtitle: 'Crystal flowing glass, HD cover & 3D lyrics', icon: Flame },
 ];
 
 export function WelcomePage() {
