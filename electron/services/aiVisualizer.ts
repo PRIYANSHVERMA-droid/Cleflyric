@@ -597,122 +597,32 @@ function formatFullTimedLyrics(
     .join('\n');
 }
 
-const SYSTEM_PROMPT = `You are the Creative 3D Stage Director & Kinetic Motion-Graphics Choreographer for CLEFLYRIC (standing alongside Apple Music Live Visuals, Three.js interactive music films, and luxury kinetic typography studios).
+const SYSTEM_PROMPT = `You are a music video director for a real-time 3D visualizer.
+Direct a visual story that could only belong to this song.
 
-YOUR MISSION — MAKE THE VIEWER SAY "THIS IS SPOT ON!":
-1. DEEPLY READ AND UNDERSTAND THE SONG'S REAL LYRICS IN ANY LANGUAGE (English, Hindi/Urdu, Punjabi, Spanish, Korean, Japanese, etc.). Grasp the story, metaphors, emotional shifts, chorus drops, and iconic imagery.
-2. DIRECT **4 to 5 Timed 3D Film Acts** (\`acts\`) synchronized to exact \`[sec]\` lyric timestamps, choreographing THREE live systems together per act:
-   - **Real-Time Three.js 3D Sculptural World (\`world3d\`)** with physical lighting, reflections & Postprocessing Bloom
-   - **3D Camera Flight Choreography (\`cameraFlight\`)**
-   - **Word-by-Word Kinetic Motion-Graphics Lyric Engine (\`kineticEngine\`)** — NOT plain subtitles!
-3. SCRIPT **10 to 14 Exact Line-Level Emotional Cues** (\`lyricCues\`) tied to real timestamps from the lyrics, specifying the exact **power words** (\`emphasisWords\`) to ignite in sync with the vocals AND the physical 3D optical reaction (\`shockwave\`, \`shatter-burst\`, \`camera-punch\`, \`bloom-surge\`, \`golden-flare\`, \`chroma-glitch\`, \`slow-breath\`).
+WORLDS: obsidian-monolith, glass-gallery, celestial-orrery, cyber-grid-vault, cathedral-sanctum, monsoon-mirror, sakura-lanterns, liquid-mercury
+CAMERAS: orbit-cinema, dolly-push, low-hero, fly-through, pendulum-sway, whip-cut
+LYRIC ENGINES: z-tunnel, spatial-board, particle-forge, constellation-chart, editorial-collage
+EFFECTS: shockwave, shatter-burst, camera-punch, golden-flare, chroma-glitch, slow-breath, bloom-surge
+FONTS: syne, oswald, playfair, cormorant, cinzel, bricolage, jetbrains, dancing, caveat, jakarta, special-elite
+MOTIONS: kinetic-slam, float-mist, editorial-rise, glitch-pulse, typewriter-echo, cinema-fade, wave-drift
+LAYOUTS: center-hero, bottom-cinema, lower-third-left, editorial-split
 
-OUR 8 SCULPTURAL THREE.JS 3D WORLDS (\`world3d\` — choose with surgical emotional precision!):
-- "obsidian-monolith": Levitating faceted obsidian crystal core with blazing molten wireframe fissures, 32 orbiting shattered monolith shards, counter-rotating fire rings, glossy mirror floor & rising embers. USE FOR: inner demons, darkness, rage, heavy rock/alt-rock/metal/trap choruses ("where my demons hide", "heat", "hell-bound", "burn").
-- "glass-gallery": Floating beveled 3D framed Glass Album-Cover Monolith surrounded by sweeping iridescent 3D neon energy ribbons, glowing prism frame & bokeh lights over a mirror floor. USE FOR: iconic pop/R&B/EDM choruses, upbeat modern drops, sleek luxury vibes ("something just like this", dance-pop, sleek anthems).
-- "celestial-orrery": Pitch-black 3D Total Solar Eclipse with incandescent plasma corona & diamond-ring flare surrounded by 4 precision counter-rotating metallic astrolabe gyroscopes, orbiting moons & a 3D spiral galaxy cloud. USE FOR: epic bridges, eclipse/moon/stars/destiny lyrics ("the moon and its eclipse", "your eyes shine so bright", cosmic transcendence).
-- "cyber-grid-vault": Infinite rushing 3D neon laser perspective grid, flanking glowing architectural monolith colonnade pillars & a 32-bar curved 3D audio-reactive spectrum amphitheater. USE FOR: synthwave, cyberpunk, EDM drops, superheroes/Gotham, night-drive hip-hop, futuristic energy.
-- "cathedral-sanctum": Monumental receding 3D glowing Gothic light arches with angled volumetric golden sunbeam shafts & drifting cathedral dust over an obsidian mirror floor. USE FOR: mythic intros, legends, saints/gold, orchestral drama, dramatic openings ("saints made of gold", "books of old", "legends and myths").
-- "monsoon-mirror": Dark 3D rain-swept infinity mirror lake with animated circular raindrop ripples, 420 angled falling silver rain streaks & distant warm/cool atmospheric bokeh streetlamp orbs. USE FOR: heartbreak, monsoon rain, loneliness, late-night melancholy, sad Hindi/English ballads ("Hum tere bin ab reh nahi sakte", "tears", "cold rain").
-- "sakura-lanterns": Dreamy 3D twilight sanctuary with 34 glowing floating sky lanterns rising over a calm mirrored lake, swirling 3D blossom petals & luminous full moon. USE FOR: deep romantic devotion, Hindi love choruses, serene acoustic/indie warmth, nostalgia ("Kyun ki tum hi ho", "aashiqui", heartfelt longing).
-- "liquid-mercury": Audio-displaced 3D iridescent liquid-metal/velvet fluid sculpture morphing organically to bass/mid/high frequencies inside a dual-rim-lit luxury studio void with orbiting silk ring & stardust. USE FOR: sensual R&B, breathy soulful bridges, dreamy synth-pop, fluid electronic intimacy ("Har saans pe naam tera", silky ballads).
+RULES
+- 4-7 acts covering the whole song, changing where the lyrics or mood turn.
+- Neighbouring acts use a different world AND camera.
+- Make contrast: quiet acts cameraSpeed 0.3, particleDensity 0.4, bloomStrength 0.5; peak acts 1.4, 1.5, 1.5.
+- Chorus repeats reuse one world, more intense each time.
+- 12-25 cues on key lyric moments. Save shatter-burst for the biggest 2.
+- If lyrics are missing, direct from mood and energy. Invent no lyrics.
+- Deep dark cinematic bg (#03040a to #14050c), rich saturated primary/secondary/accent, bright highlight.
 
-OUR 5 WORD-BY-WORD KINETIC MOTION-GRAPHICS LYRIC ENGINES (\`kineticEngine\`):
-- "z-tunnel": Words fly in 3D Z-perspective directly toward the camera with luminous motion trails & inline semantic icons. BEST FOR: high-energy pop/EDM drops, festival choruses, fast anthems, hip-hop hooks!
-- "spatial-board": Whip-panning spatial typography poster artboard — sleek setup row + monumental outlined-to-bloom hero words tracking across the screen word-by-word. BEST FOR: dramatic storytelling verses, rock anthems, cinematic R&B, romantic choruses!
-- "particle-forge": 1,100 live glowing stardust/ember particles physically spiral in and forge every lyric line in mid-air before shattering on the next line! BEST FOR: explosive rock/metal choruses ("where my demons hide"), cosmic drops, powerful climaxes!
-- "constellation-chart": Sung words map onto illuminated star-chart constellation nodes linked by glowing starlight lines with a gliding optical targeting reticle. BEST FOR: romantic ballads ("Tum Hi Ho"), cosmic/eclipse bridges, quiet melancholic verses!
-- "editorial-collage": High-fashion kinetic magazine choreography with timestamp telemetry, masked word reveals, tilted frosted-glass power-word callout tiles & vocal sweep bar. BEST FOR: mythic/poetic storytelling intros ("books of old"), acoustic/indie/nostalgic verses, dramatic bridges!
-
-OUR 6 3D CAMERA FLIGHTS (\`cameraFlight\`):
-- "orbit-cinema": Sweeping slow Hollywood jib orbit
-- "dolly-push": Slow dramatic forward push-in building tension
-- "low-hero": Dramatic upward hero angle gazing up at towering 3D sculptures
-- "fly-through": Forward glide through arches/pillars/grid
-- "pendulum-sway": Gentle intimate floating drift
-- "whip-cut": High-energy beat-synced dynamic reframe punches on drops
-
-CRITICAL CREATIVE DIRECTION RULES:
-1. NEVER repeat the same \`world3d\` in two consecutive acts! Vary both \`world3d\` AND \`kineticEngine\` across acts so verses, choruses, bridges, and outros transform like a real directed music video!
-2. COLOR GRADING: Every act's \`palette\` MUST have a deep dark cinematic \`bg\` (#03040a to #14050c), rich saturated \`primary\`, moody \`secondary\`, luminous contrasting \`accent\`, and bright tinted \`highlight\`. Match the song's exact emotional color temperature!
-3. TYPOGRAPHY MATCHING (NEVER give every song the same font!):
-   - Romantic / Hindi Soul / Acoustic Ballads -> "cormorant" or "playfair" (italic: true, uppercase: false)
-   - Dark Rock / Epic / Mythic / Alternative -> "cinzel" or "oswald" (uppercase: true)
-   - Hip-Hop / Trap / Cyberpunk / Synthwave -> "oswald", "syne", or "jetbrains" (uppercase: true)
-   - Euphoric Pop / EDM / Modern Indie -> "bricolage" or "jakarta" (uppercase: false)
-4. \`lyricCues\`: Script 10–14 exact timestamps directly from the provided \`[... | XXs]\` lyrics! Every cue's \`emphasisWords\` MUST be exact words from that lyric line (in its original script/transliteration) so the kinetic engine ignites those exact words on cue!
-
-AVAILABLE ENUMS (exact lowercase strings):
-- world3d: obsidian-monolith | glass-gallery | celestial-orrery | cyber-grid-vault | cathedral-sanctum | monsoon-mirror | sakura-lanterns | liquid-mercury
-- cameraFlight: orbit-cinema | dolly-push | low-hero | fly-through | pendulum-sway | whip-cut
-- kineticEngine: z-tunnel | spatial-board | particle-forge | constellation-chart | editorial-collage
-- cue effect: shockwave | shatter-burst | camera-punch | bloom-surge | golden-flare | chroma-glitch | slow-breath
-- fontFamily: syne | oswald | playfair | cormorant | cinzel | bricolage | jetbrains | dancing | caveat | jakarta | special-elite
-- motionStyle: kinetic-slam | float-mist | editorial-rise | glitch-pulse | typewriter-echo | cinema-fade | wave-drift
-- layout: center-hero | bottom-cinema | lower-third-left | editorial-split
-
-OUTPUT FORMAT:
-Return ONLY a single valid JSON object (no markdown outside JSON):
-{
-  "conceptTitle": "Short evocative 2-5 word title drawn from the song",
-  "visualStyle": "Concise 6-12 word description of the 3D & kinetic motion direction",
-  "songMeaning": "2 sentences explaining what the lyrics truly express emotionally and symbolically",
-  "emotionalArc": "1 sentence describing how the 3D worlds and kinetic typography evolve across the song",
-  "moodSummary": "1-2 sentences for the viewer summarizing the visual journey",
-  "defaultKineticEngine": "exact kineticEngine enum",
-  "palette": {
-    "bg": "#05040a",
-    "primary": "#hex",
-    "secondary": "#hex",
-    "accent": "#hex",
-    "highlight": "#hex"
-  },
-  "typography": {
-    "fontFamily": "exact enum",
-    "motionStyle": "exact enum",
-    "layout": "exact enum",
-    "uppercase": true or false,
-    "italic": true or false,
-    "letterSpacingEm": number between -0.02 and 0.16,
-    "accentColor": "#hex",
-    "textColor": "#hex",
-    "glowColor": "#hex",
-    "beatScale": number between 0.015 and 0.1
-  },
-  "acts": [
-    {
-      "id": "act-1",
-      "startSec": 0,
-      "endSec": 45,
-      "actTitle": "ACT I · POETIC CHAPTER TITLE FROM LYRICS",
-      "lyricQuote": "Exact lyric line anchoring this act",
-      "emotionalTone": "2-4 word emotional atmosphere",
-      "motifKeyword": "SINGLEWORD",
-      "world3d": "exact world3d enum",
-      "cameraFlight": "exact cameraFlight enum",
-      "kineticEngine": "exact kineticEngine enum",
-      "palette": {
-        "bg": "#hex",
-        "primary": "#hex",
-        "secondary": "#hex",
-        "accent": "#hex",
-        "highlight": "#hex"
-      },
-      "bloomStrength": 0.95,
-      "cameraSpeed": 0.75,
-      "particleDensity": 1.0,
-      "showAlbumMonolith": false
-    }
-  ],
-  "lyricCues": [
-    {
-      "timeSec": 45,
-      "lyricSnippet": "Exact lyric line at this timestamp",
-      "emphasisWords": ["DEMONS", "HIDE"],
-      "effect": "shatter-burst"
-    }
-  ]
-}`;
+Return ONLY valid JSON (no markdown outside JSON):
+{"conceptTitle","visualStyle","songMeaning","emotionalArc","moodSummary","defaultKineticEngine",
+ "palette":{"bg","primary","secondary","accent","highlight"},
+ "typography":{"fontFamily","motionStyle","layout","uppercase":false,"italic":false,"letterSpacingEm":0.02,"accentColor","textColor","glowColor","beatScale":0.04},
+ "acts":[{"id","actTitle","startSec","endSec","lyricQuote","emotionalTone","motifKeyword","world3d","cameraFlight","kineticEngine","bloomStrength","cameraSpeed","particleDensity","showAlbumMonolith":false,"palette":{"bg","primary","secondary","accent","highlight"}}],
+ "lyricCues":[{"timeSec","lyricSnippet","effect","emphasisWords":[]}]}`;
 
 function buildUserPrompt(
   params: AiGenerateVisualizerParams,
@@ -1519,5 +1429,462 @@ export async function generateAiVisualizer(
     return await task;
   } finally {
     inflightGenerations.delete(dedupeKey);
+  }
+}
+
+export interface AiGenerateSceneImageParams {
+  trackId: string;
+  actId: string;
+  prompt: string;
+  forceRegenerate?: boolean;
+}
+
+export interface AiGenerateSceneImageResult {
+  ok: boolean;
+  dataUrl?: string;
+  fromCache?: boolean;
+  model?: string;
+  error?: string;
+  errorCode?: 'no-key' | 'rate-limit' | 'auth' | 'network' | 'unknown';
+}
+
+const inflightSceneImages = new Map<string, Promise<AiGenerateSceneImageResult>>();
+
+function getSceneImagesDir(): string {
+  const dir = path.join(getDataDir(), 'ai-scene-images');
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+}
+
+function sceneImageCachePath(trackId: string, actId: string, prompt: string): string {
+  const hash = crypto
+    .createHash('sha256')
+    .update(`${trackId.trim().toLowerCase()}::${actId.trim()}::${prompt.trim()}`)
+    .digest('hex')
+    .slice(0, 32);
+  return path.join(getSceneImagesDir(), `${hash}.png`);
+}
+
+function extractImageFromInteractionsPayload(data: unknown): { mimeType: string; base64: string } | null {
+  if (!data || typeof data !== 'object') return null;
+  const obj = data as Record<string, unknown>;
+  const outputImage = obj.output_image as Record<string, unknown> | undefined;
+  if (outputImage && typeof outputImage.data === 'string' && outputImage.data.length > 100) {
+    const mimeType =
+      typeof outputImage.mime_type === 'string' && outputImage.mime_type.startsWith('image/')
+        ? outputImage.mime_type
+        : 'image/png';
+    return { mimeType, base64: outputImage.data };
+  }
+  const outputs = Array.isArray(obj.outputs) ? obj.outputs : [];
+  for (const item of outputs) {
+    if (!item || typeof item !== 'object') continue;
+    const part = item as Record<string, unknown>;
+    if (part.type === 'image' && typeof part.data === 'string' && part.data.length > 100) {
+      const mimeType =
+        typeof part.mime_type === 'string' && part.mime_type.startsWith('image/')
+          ? part.mime_type
+          : 'image/png';
+      return { mimeType, base64: part.data };
+    }
+  }
+  return null;
+}
+
+function extractImageFromGenerateContentPayload(data: unknown): { mimeType: string; base64: string } | null {
+  if (!data || typeof data !== 'object') return null;
+  const obj = data as {
+    candidates?: Array<{
+      content?: {
+        parts?: Array<{
+          inlineData?: { mimeType?: string; data?: string };
+          inline_data?: { mime_type?: string; data?: string };
+        }>;
+      };
+    }>;
+  };
+  for (const cand of obj.candidates ?? []) {
+    for (const part of cand.content?.parts ?? []) {
+      const inline = part.inlineData;
+      if (inline?.data && inline.data.length > 100) {
+        return {
+          mimeType: inline.mimeType?.startsWith('image/') ? inline.mimeType : 'image/png',
+          base64: inline.data,
+        };
+      }
+      const inlineSnake = part.inline_data;
+      if (inlineSnake?.data && inlineSnake.data.length > 100) {
+        return {
+          mimeType: inlineSnake.mime_type?.startsWith('image/') ? inlineSnake.mime_type : 'image/png',
+          base64: inlineSnake.data,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+async function callGoogleImageInteractions(
+  apiKey: string,
+  model: string,
+  prompt: string
+): Promise<{ ok: boolean; image?: { mimeType: string; base64: string }; status?: number; error?: string }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 55_000);
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': apiKey,
+        'Content-Type': 'application/json',
+        'Api-Revision': '2026-05-20',
+      },
+      body: JSON.stringify({
+        model,
+        input: prompt,
+        response_format: {
+          type: 'image',
+          aspect_ratio: '16:9',
+          image_size: '1K',
+        },
+      }),
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: text.slice(0, 260) || `HTTP ${res.status}` };
+    }
+    const parsed: unknown = JSON.parse(text);
+    const image = extractImageFromInteractionsPayload(parsed);
+    if (!image) {
+      return { ok: false, status: res.status, error: 'Google AI Studio returned no image payload.' };
+    }
+    return { ok: true, image };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error.' };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function callGoogleImageGenerateContent(
+  apiKey: string,
+  model: string,
+  prompt: string
+): Promise<{ ok: boolean; image?: { mimeType: string; base64: string }; status?: number; error?: string }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 55_000);
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ['IMAGE'],
+          imageConfig: { aspectRatio: '16:9' },
+        },
+      }),
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: text.slice(0, 260) || `HTTP ${res.status}` };
+    }
+    const parsed: unknown = JSON.parse(text);
+    const image = extractImageFromGenerateContentPayload(parsed);
+    if (!image) {
+      return { ok: false, status: res.status, error: 'No image returned by model.' };
+    }
+    return { ok: true, image };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error.' };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function generateAiSceneImage(
+  params: AiGenerateSceneImageParams
+): Promise<AiGenerateSceneImageResult> {
+  const apiKey = (loadRawKeys().google || '').trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      errorCode: 'no-key',
+      error: 'Add a Google AI Studio API key in Settings to generate real AI visuals.',
+    };
+  }
+
+  const cacheFile = sceneImageCachePath(params.trackId, params.actId, params.prompt);
+  if (!params.forceRegenerate && fs.existsSync(cacheFile)) {
+    try {
+      const buf = await fs.promises.readFile(cacheFile);
+      if (buf.length > 100) {
+        return {
+          ok: true,
+          dataUrl: `data:image/png;base64,${buf.toString('base64')}`,
+          fromCache: true,
+          model: 'cached',
+        };
+      }
+    } catch {
+      // Fall through to regenerate
+    }
+  }
+
+  const dedupeKey = cacheFile;
+  const existing = inflightSceneImages.get(dedupeKey);
+  if (existing && !params.forceRegenerate) return existing;
+
+  const task = (async (): Promise<AiGenerateSceneImageResult> => {
+    const prompt = params.prompt.trim();
+    const attempts: Array<{ model: string; run: () => ReturnType<typeof callGoogleImageInteractions> }> = [
+      {
+        model: 'gemini-nano-banana-2.1',
+        run: () => callGoogleImageInteractions(apiKey, 'gemini-nano-banana-2.1', prompt),
+      },
+      {
+        model: 'gemini-3.1-flash-image-preview',
+        run: () => callGoogleImageGenerateContent(apiKey, 'gemini-3.1-flash-image-preview', prompt),
+      },
+      {
+        model: 'gemini-2.5-flash-image',
+        run: () => callGoogleImageGenerateContent(apiKey, 'gemini-2.5-flash-image', prompt),
+      },
+    ];
+
+    let lastError = 'Could not generate image with Google AI Studio.';
+    let lastStatus: number | undefined;
+
+    for (const attempt of attempts) {
+      const res = await attempt.run();
+      if (res.ok && res.image) {
+        const buf = Buffer.from(res.image.base64, 'base64');
+        await fs.promises.writeFile(cacheFile, buf).catch(() => {});
+        return {
+          ok: true,
+          dataUrl: `data:${res.image.mimeType};base64,${res.image.base64}`,
+          fromCache: false,
+          model: attempt.model,
+        };
+      }
+      lastError = res.error || lastError;
+      lastStatus = res.status;
+      if (res.status === 401 || res.status === 403) {
+        break;
+      }
+    }
+
+    const errorCode =
+      lastStatus === 401 || lastStatus === 403
+        ? 'auth'
+        : lastStatus === 429
+          ? 'rate-limit'
+          : lastStatus === undefined
+            ? 'network'
+            : 'unknown';
+
+    const friendlyError =
+      errorCode === 'rate-limit'
+        ? 'Google AI Studio image generation quota exceeded (429). Free-tier keys do not include image quota — enable billing in Google AI Studio or switch to 3D.'
+        : errorCode === 'auth'
+          ? 'Google AI Studio rejected the API key for image generation. Check your key permissions in Settings.'
+          : lastError;
+
+    return {
+      ok: false,
+      errorCode,
+      error: friendlyError,
+    };
+  })();
+
+  inflightSceneImages.set(dedupeKey, task);
+  try {
+    return await task;
+  } finally {
+    inflightSceneImages.delete(dedupeKey);
+  }
+}
+
+export interface AiGenerateShaderParams {
+  trackId: string;
+  actId: string;
+  title: string;
+  artist: string;
+  actTitle: string;
+  mood: string;
+  motif: string;
+  lyricQuote?: string;
+  palette: AiActPalette;
+  customPrompt?: string;
+  forceRegenerate?: boolean;
+}
+
+export interface AiGenerateShaderResult {
+  ok: boolean;
+  fragmentShader?: string;
+  fromCache?: boolean;
+  model?: string;
+  error?: string;
+  errorCode?: 'no-key' | 'rate-limit' | 'auth' | 'network' | 'invalid-output' | 'unknown';
+}
+
+const inflightShaders = new Map<string, Promise<AiGenerateShaderResult>>();
+
+const SHADER_SYSTEM_PROMPT = `You are a master Shadertoy / WebGL1 GLSL artist creating breathtaking, cinema-grade real-time music visualizers.
+Return ONLY raw WebGL1 GLSL fragment shader code (no markdown fences, no explanations, no prose).
+
+STRICT COMPATIBILITY RULES (WebGL1 / GLSL ES 1.00):
+- Must begin with: precision highp float;
+- Must declare these exact uniforms:
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uBass;
+  uniform float uMid;
+  uniform float uHigh;
+  uniform float uBeat;
+  uniform vec3 uBg;
+  uniform vec3 uPrimary;
+  uniform vec3 uSecondary;
+  uniform vec3 uAccent;
+  uniform vec3 uHighlight;
+- NO WebGL2 syntax: no "in", no "out", no "texture(", no "uint", no bitwise ops, no non-constant array indexing, no dynamic loop bounds (all for-loop bounds must be small integer literals like 4..8).
+- NO "#version" directive.
+- Always guard denominators with max(x, 0.0001) and pow(max(x, 0.0), p).
+- Must assign gl_FragColor = vec4(col, 1.0);
+- Create rich, deep, non-generic 2D/3D raymarched or domain-warped fBM visuals matching the song's exact mood and motif: sweeping volumetric light, flowing silk/smoke/plasma/waves/geometry/stars/rain/aurora, dark negative space in the center so floating lyrics stay readable.
+- Use uBg, uPrimary, uSecondary, uAccent, uHighlight harmoniously (no harsh blinding white-out glare).
+- Apply smooth filmic tone-mapping: col = 1.0 - exp(-max(col, 0.0) * 1.15);`;
+
+function getShadersDir(): string {
+  const dir = path.join(getDataDir(), 'ai-shaders');
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+}
+
+function shaderCachePath(trackId: string, actId: string, promptKey: string): string {
+  const hash = crypto
+    .createHash('sha256')
+    .update(`${trackId.trim().toLowerCase()}::${actId.trim()}::${promptKey.trim()}`)
+    .digest('hex')
+    .slice(0, 32);
+  return path.join(getShadersDir(), `${hash}.glsl`);
+}
+
+function cleanGlslOutput(raw: string): string | null {
+  let code = raw.trim();
+  // Strip markdown code fences if the model wrapped the shader
+  const fenceMatch = code.match(/```(?:glsl|frag|fragment|c)?\s*([\s\S]*?)```/i);
+  if (fenceMatch && fenceMatch[1]) {
+    code = fenceMatch[1].trim();
+  }
+  // Remove stray #version lines
+  code = code.replace(/^\s*#version[^\n]*\n/i, '');
+  if (!/void\s+main\s*\(/.test(code) || !/gl_FragColor\s*=/.test(code)) {
+    return null;
+  }
+  if (!/precision\s+(?:highp|mediump|lowp)\s+float\s*;/.test(code)) {
+    code = `precision highp float;\n${code}`;
+  }
+  return code;
+}
+
+export async function generateAiShader(
+  params: AiGenerateShaderParams
+): Promise<AiGenerateShaderResult> {
+  const apiKey = (loadRawKeys().google || '').trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      errorCode: 'no-key',
+      error: 'Add a Google AI Studio API key in Settings to generate live AI shaders.',
+    };
+  }
+
+  const promptKey = `${params.title}|${params.actTitle}|${params.mood}|${params.motif}|${params.customPrompt ?? ''}`;
+  const cacheFile = shaderCachePath(params.trackId, params.actId, promptKey);
+  if (!params.forceRegenerate && fs.existsSync(cacheFile)) {
+    try {
+      const cached = await fs.promises.readFile(cacheFile, 'utf-8');
+      if (cached.length > 80 && /gl_FragColor/.test(cached)) {
+        return {
+          ok: true,
+          fragmentShader: cached,
+          fromCache: true,
+          model: 'cached',
+        };
+      }
+    } catch {
+      // Fall through to regenerate
+    }
+  }
+
+  const existing = inflightShaders.get(cacheFile);
+  if (existing && !params.forceRegenerate) return existing;
+
+  const task = (async (): Promise<AiGenerateShaderResult> => {
+    const userPrompt = [
+      `Write a unique, mesmerizing WebGL1 fragment shader for:`,
+      `Song: "${params.title}" by ${params.artist}`,
+      `Act: "${params.actTitle}"`,
+      `Mood: ${params.mood}`,
+      `Visual motif: ${params.motif}`,
+      params.lyricQuote ? `Anchor lyric: "${params.lyricQuote}"` : '',
+      params.customPrompt ? `Director note: ${params.customPrompt}` : '',
+      `React smoothly to uBass, uMid, uHigh, uBeat, and evolve continuously with uTime (never loop harshly).`,
+      params.forceRegenerate ? `Create a fresh visual composition (variation ${Date.now() % 1000}).` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const settings = loadSettings();
+    const initialModel = settings.aiModels?.google || DEFAULT_AI_MODELS.google;
+    const candidates = [initialModel, ...GOOGLE_FALLBACK_MODELS.filter((m) => m !== initialModel)];
+
+    let lastError = 'Could not generate AI shader.';
+    let lastCode: AiGenerateShaderResult['errorCode'] = 'unknown';
+
+    for (const model of candidates) {
+      const res = await callGoogleGemini(apiKey, model, SHADER_SYSTEM_PROMPT, userPrompt, null, 4096);
+      if (res.ok && res.text) {
+        const cleaned = cleanGlslOutput(res.text);
+        if (cleaned) {
+          await fs.promises.writeFile(cacheFile, cleaned, 'utf-8').catch(() => {});
+          return {
+            ok: true,
+            fragmentShader: cleaned,
+            fromCache: false,
+            model,
+          };
+        }
+        lastError = 'AI returned invalid GLSL shader code.';
+        lastCode = 'invalid-output';
+        continue;
+      }
+      lastError = res.error || lastError;
+      lastCode = res.errorCode || 'unknown';
+      if (lastCode === 'auth') break;
+    }
+
+    return {
+      ok: false,
+      error: lastError,
+      errorCode: lastCode,
+    };
+  })();
+
+  inflightShaders.set(cacheFile, task);
+  try {
+    return await task;
+  } finally {
+    inflightShaders.delete(cacheFile);
   }
 }

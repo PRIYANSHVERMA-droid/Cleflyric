@@ -615,6 +615,39 @@ export interface CleflyricElectronAPI {
     generateVisualizer: (
       params: AiGenerateVisualizerParams
     ) => Promise<AiGenerateVisualizerResult>;
+    generateSceneImage: (params: {
+      trackId: string;
+      actId: string;
+      prompt: string;
+      forceRegenerate?: boolean;
+    }) => Promise<{
+      ok: boolean;
+      dataUrl?: string;
+      fromCache?: boolean;
+      model?: string;
+      error?: string;
+      errorCode?: 'no-key' | 'rate-limit' | 'auth' | 'network' | 'unknown';
+    }>;
+    generateShader: (params: {
+      trackId: string;
+      actId: string;
+      title: string;
+      artist: string;
+      actTitle: string;
+      mood: string;
+      motif: string;
+      lyricQuote?: string;
+      palette: AiActPalette;
+      customPrompt?: string;
+      forceRegenerate?: boolean;
+    }) => Promise<{
+      ok: boolean;
+      fragmentShader?: string;
+      fromCache?: boolean;
+      model?: string;
+      error?: string;
+      errorCode?: 'no-key' | 'rate-limit' | 'auth' | 'network' | 'invalid-output' | 'unknown';
+    }>;
     listCachedVisualizers: () => Promise<AiCachedVisualizerSummary[]>;
     setVisualizerLocked: (
       trackId: string,

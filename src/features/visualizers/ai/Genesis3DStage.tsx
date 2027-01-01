@@ -17,6 +17,7 @@ import type {
   AiCameraFlightId,
   PerformanceMode,
 } from '@/types/cleflyric';
+import { useCleflyricStore } from '@/store/useCleflyricStore';
 import { audioEngine } from '@/utils/audioAnalyser';
 import {
   CathedralSanctumWorld,
@@ -198,7 +199,9 @@ function DirectorSceneRig({
   useFrame((_, delta) => {
     const dt = Math.min(0.05, Math.max(0.001, delta));
     const s = liveRef.current;
-    const audio = audioEngine.sample(dt, Math.max(0.6, intensity), undefined, isPlaying);
+    // Use this song's energy and id so the 3D beat matches its tempo
+    const { vibe, playback } = useCleflyricStore.getState();
+    const audio = audioEngine.sample(dt, vibe.energy, playback.track?.id, isPlaying);
 
     const cues = cuePulsesRef.current;
     const slowMul = 1 - cues.slowBreath * 0.65;
@@ -333,6 +336,12 @@ function DirectorSceneRig({
 
     camera.position.lerp(desiredCam, 1 - Math.exp(-dt * 4.5));
     camera.lookAt(camTarget);
+
+    // Lens kick on every beat
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = 48 - (reducedMotion || !isPlaying ? 0 : s.beat * 3.5 * Math.min(1.5, intensity));
+      camera.updateProjectionMatrix();
+    }
   });
 
   const effectiveBloom = Math.max(0.35, Math.min(1.65, bloomStrength));
@@ -360,7 +369,11 @@ function DirectorSceneRig({
 
       {allowBloom && !bloomFailed && (
         <BloomErrorBoundary onFail={() => setBloomFailed(true)}>
-          <EffectComposer multisampling={0}>
+          <EffectComposer
+            multisampling={0}
+            stencilBuffer={false}
+            frameBufferType={THREE.UnsignedByteType}
+          >
             <Bloom
               mipmapBlur
               luminanceThreshold={0.28}

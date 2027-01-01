@@ -48,6 +48,7 @@ import { GenesisFallbackRenderer } from './fallbackCanvas';
 import { Genesis3DStage } from './Genesis3DStage';
 import type { Genesis3DCuePulses } from './genesis3dWorlds';
 import { GenesisKineticStage } from './GenesisKineticStage';
+import { AiShaderStage } from './AiShaderStage';
 
 const EMPTY_KEY_STATUS: AiKeyStatusMap = {
   google: { configured: false, masked: '' },
@@ -136,6 +137,14 @@ export const AiGenesisStage = memo(function AiGenesisStage() {
   const [chapterBanner, setChapterBanner] = useState<{ title: string; quote: string } | null>(null);
   const [activeEmphasisWords, setActiveEmphasisWords] = useState<string[]>([]);
   const [albumDataUrl, setAlbumDataUrl] = useState<string | null>(null);
+  const [realVisualMode, setRealVisualMode] = useState(true);
+  const [actImages, setActImages] = useState<Record<string, string>>({});
+  const [actShaders, setActShaders] = useState<Record<string, string>>({});
+  const [generatingActId, setGeneratingActId] = useState<string | null>(null);
+  const [sceneImageError, setSceneImageError] = useState<string | null>(null);
+  const realVisualElRef = useRef<HTMLDivElement | null>(null);
+  const failedActIdsRef = useRef<Set<string>>(new Set());
+  const imageQuotaExhaustedRef = useRef(false);
 
   // Interactive HUD state
   const [setupDismissed, setSetupDismissed] = useState(false);
@@ -530,6 +539,15 @@ export const AiGenesisStage = memo(function AiGenesisStage() {
         edgeEl.style.opacity = Math.min(1, 0.72 + beatBoost).toFixed(3);
       }
 
+      // Beat-synced living Ken Burns motion for real Google AI Studio artwork (zero React re-renders)
+      const rvEl = realVisualElRef.current;
+      if (rvEl) {
+        const driftX = Math.sin(elapsed * 0.14) * 1.4 - pointerRef.current.x * 1.1;
+        const driftY = Math.cos(elapsed * 0.11) * 1.0 + pointerRef.current.y * 0.7;
+        const beatScale = 1.06 + (state.settings.reducedMotion ? 0 : audio.beatPulse * 0.028 + audio.bass * 0.018 + pulses.cameraPunch * 0.035);
+        rvEl.style.transform = `translate3d(${driftX.toFixed(2)}%, ${driftY.toFixed(2)}%, 0) scale(${beatScale.toFixed(4)})`;
+      }
+
       // Render instant procedural fallback canvas ONLY when no V5 bundle is ready yet
       const fbCanvas = fallbackCanvasRef.current;
       if (!currentAct && fbCanvas && fallbackRendererRef.current) {
@@ -562,9 +580,139 @@ export const AiGenesisStage = memo(function AiGenesisStage() {
     return () => cancelAnimationFrame(rafId);
   }, [edgeActive, isPlaying, status, triggerCueVisualEffect]);
 
+  // Reset generated real-AI act visuals when the track changes
+  useEffect(() => {
+    setActImages({});
+    setActShaders({});
+    setGeneratingActId(null);
+    setSceneImageError(null);
+    failedActIdsRef.current.clear();
+  }, [track?.id]);
+
   // Brief chapter title flash when switching between acts
   const displayedActIndex = pinnedActIndex !== null ? pinnedActIndex : activeActIndex;
   const activeAct = bundle?.acts[displayedActIndex] ?? bundle?.acts[0] ?? null;
+  const activeActImage = activeAct ? actImages[activeAct.id] ?? null : null;
+  const activeActShader = activeAct ? actShaders[activeAct.id] ?? null : null;
+  const googleConfigured = keyStatus.google?.configured ?? false;
+
+  // Free-tier fallback: generate a live bespoke WebGL1 GLSL shader with Google AI Studio
+  const requestActShader = useCallback(
+    async (act: AiFilmAct, forceRegenerate = false) => {
+      if (!api?.ai?.generateShader || !track || !bundle || !googleConfigured) return;
+      if (!forceRegenerate && actShaders[act.id]) return;
+      setGeneratingActId(act.id);
+      setSceneImageError(null);
+      try {
+        const res = await api.ai.generateShader({
+          trackId: track.id,
+          actId: act.id,
+          title: track.title,
+          artist: track.artist,
+          actTitle: act.actTitle,
+          mood: act.emotionalTone,
+          motif: act.motifKeyword,
+          lyricQuote: act.lyricQuote,
+          palette: act.palette,
+          customPrompt: bundle.customPrompt,
+          forceRegenerate,
+        });
+        if (res.ok && res.fragmentShader) {
+          failedActIdsRef.current.delete(act.id);
+          setActShaders((prev) => ({ ...prev, [act.id]: res.fragmentShader! }));
+        } else {
+          failedActIdsRef.current.add(act.id);
+          setSceneImageError(res.error || 'Could not generate AI shader.');
+        }
+      } catch (err) {
+        failedActIdsRef.current.add(act.id);
+        setSceneImageError(err instanceof Error ? err.message : 'Shader generation error.');
+      } finally {
+        setGeneratingActId((cur) => (cur === act.id ? null : cur));
+      }
+    },
+    [actShaders, api, bundle, googleConfigured, track]
+  );
+
+  // Automatically generate a real 16:9 image (paid tier) or live WebGL GLSL shader (free tier)
+  const requestActVisual = useCallback(
+    async (act: AiFilmAct, forceRegenerate = false) => {
+      if (!api?.ai || !track || !bundle || !googleConfigured) return;
+      if (
+        !forceRegenerate &&
+        (actImages[act.id] || actShaders[act.id] || failedActIdsRef.current.has(act.id))
+      ) {
+        return;
+      }
+
+      // If we already know this key is on the free tier (429 on images), jump straight to AI GLSL shader
+      if (imageQuotaExhaustedRef.current || !api.ai.generateSceneImage) {
+        await requestActShader(act, forceRegenerate);
+        return;
+      }
+
+      setGeneratingActId(act.id);
+      setSceneImageError(null);
+
+      const promptParts = [
+        `Ultra-sharp photorealistic cinematic 16:9 music-video frame inspired by the song "${track.title}" by ${track.artist}.`,
+        `Scene act: "${act.actTitle}". Mood: ${act.emotionalTone}. Visual motif: ${act.motifKeyword}.`,
+        bundle.visualStyle ? `Style: ${bundle.visualStyle}.` : '',
+        act.lyricQuote ? `Emotional essence: "${act.lyricQuote}".` : '',
+        bundle.customPrompt ? `Director note: ${bundle.customPrompt}.` : '',
+        `Color palette: deep background ${act.palette.bg}, primary glow ${act.palette.primary}, accent light ${act.palette.accent}, highlight ${act.palette.highlight}.`,
+        'Atmospheric volumetric lighting, rich depth of field, movie-still clarity, dark clean central breathing space suitable for floating lyrics. No text, no watermarks, no logos, no subtitles.',
+      ].filter(Boolean);
+
+      try {
+        const res = await api.ai.generateSceneImage({
+          trackId: track.id,
+          actId: act.id,
+          prompt: promptParts.join(' '),
+          forceRegenerate,
+        });
+        if (res.ok && res.dataUrl) {
+          failedActIdsRef.current.delete(act.id);
+          setActImages((prev) => ({ ...prev, [act.id]: res.dataUrl! }));
+          setGeneratingActId((cur) => (cur === act.id ? null : cur));
+          return;
+        }
+        if (res.errorCode === 'rate-limit') {
+          imageQuotaExhaustedRef.current = true;
+          setGeneratingActId((cur) => (cur === act.id ? null : cur));
+          await requestActShader(act, forceRegenerate);
+          return;
+        }
+        failedActIdsRef.current.add(act.id);
+        setSceneImageError(res.error || 'Google AI Studio could not generate an image for this key.');
+      } catch (err) {
+        failedActIdsRef.current.add(act.id);
+        setSceneImageError(err instanceof Error ? err.message : 'Image generation error.');
+      } finally {
+        setGeneratingActId((cur) => (cur === act.id ? null : cur));
+      }
+    },
+    [actImages, actShaders, api, bundle, googleConfigured, requestActShader, track]
+  );
+
+  useEffect(() => {
+    if (!realVisualMode || !activeAct || !googleConfigured || !track || !bundle) return;
+    if (actImages[activeAct.id] || actShaders[activeAct.id] || failedActIdsRef.current.has(activeAct.id)) {
+      return;
+    }
+    if (generatingActId === activeAct.id) return;
+    void requestActVisual(activeAct, false);
+  }, [
+    actImages,
+    actShaders,
+    activeAct,
+    bundle,
+    generatingActId,
+    googleConfigured,
+    realVisualMode,
+    requestActVisual,
+    track,
+  ]);
 
   useEffect(() => {
     if (!activeAct || !bundle || bundle.acts.length < 2) return;
@@ -683,8 +831,64 @@ export const AiGenesisStage = memo(function AiGenesisStage() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#05040a]">
-      {/* Real-Time Three.js 3D Sculptural Stage + Bloom (active once V5 script is ready) */}
-      {activeAct ? (
+      {/* Real Google AI Studio Generated Visual Backdrop (living Ken Burns + beat zoom) */}
+      {realVisualMode && activeAct && activeActImage ? (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#05040a]">
+          <div
+            ref={realVisualElRef}
+            className="absolute inset-0 will-change-transform"
+            style={{ transform: 'scale(1.06)' }}
+          >
+            <AnimatePresence mode="sync">
+              <motion.img
+                key={`${activeAct.id}-${activeActImage.slice(-16)}`}
+                src={activeActImage}
+                alt={activeAct.actTitle}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            </AnimatePresence>
+          </div>
+          {/* Subtle atmospheric vignette so kinetic lyrics stay razor sharp */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 78% 68% at 50% 48%, rgba(5,4,10,0.18) 0%, rgba(5,4,10,0.62) 78%, rgba(5,4,10,0.88) 100%)',
+            }}
+          />
+        </div>
+      ) : realVisualMode && activeAct && activeActShader ? (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#05040a]">
+          <AiShaderStage
+            fragmentShader={activeActShader}
+            palette={activeAct.palette}
+            energy={vibe.energy}
+            trackId={track?.id}
+            isPlaying={isPlaying}
+            reducedMotion={settings.reducedMotion}
+            performanceMode={settings.performanceMode}
+            onCompileError={() => {
+              failedActIdsRef.current.add(activeAct.id);
+              setActShaders((prev) => {
+                const next = { ...prev };
+                delete next[activeAct.id];
+                return next;
+              });
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 74% 64% at 50% 48%, rgba(5,4,10,0.12) 0%, rgba(5,4,10,0.48) 82%, rgba(5,4,10,0.78) 100%)',
+            }}
+          />
+        </div>
+      ) : activeAct ? (
         <Genesis3DStage
           world={activeAct.world3d}
           cameraFlight={activeAct.cameraFlight}
@@ -840,6 +1044,47 @@ export const AiGenesisStage = memo(function AiGenesisStage() {
                           : 'Genesis AI'}
                 </button>
 
+                {bundle && googleConfigured && (
+                  <button
+                    type="button"
+                    onClick={() => setRealVisualMode((v) => !v)}
+                    title={
+                      realVisualMode
+                        ? 'Showing real Google AI Studio visuals (click for 3D stage)'
+                        : 'Showing 3D stage (click for real Google AI Studio visuals)'
+                    }
+                    className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      realVisualMode
+                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/35'
+                        : 'bg-white/10 text-white/65 hover:text-white'
+                    }`}
+                  >
+                    {generatingActId === activeAct?.id
+                      ? 'Generating…'
+                      : realVisualMode
+                        ? activeActShader
+                          ? 'AI Shader'
+                          : 'Real AI'
+                        : '3D'}
+                  </button>
+                )}
+
+                {bundle && googleConfigured && realVisualMode && activeAct && (
+                  <button
+                    type="button"
+                    disabled={generatingActId === activeAct.id}
+                    onClick={() => void requestActVisual(activeAct, true)}
+                    title="Regenerate a brand-new real AI frame for this act"
+                    className="cursor-pointer rounded-full p-1 text-emerald-200/80 hover:bg-white/10 hover:text-emerald-100 disabled:opacity-40 transition-colors"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${
+                        generatingActId === activeAct.id ? 'animate-spin' : ''
+                      }`}
+                    />
+                  </button>
+                )}
+
                 {bundle && (
                   <span className="hidden sm:inline-flex rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/70">
                     {fromCache ? 'Cached' : AI_PROVIDERS[bundle.provider].shortName}
@@ -912,6 +1157,12 @@ export const AiGenesisStage = memo(function AiGenesisStage() {
                   <Settings2 className="h-3.5 w-3.5" />
                 </button>
               </div>
+
+              {sceneImageError && realVisualMode && (
+                <div className="max-w-xs rounded-xl border border-amber-400/25 bg-[#120d19]/90 px-3 py-2 text-[10px] text-amber-200/90 backdrop-blur-xl shadow-xl">
+                  Real AI image unavailable: {sceneImageError.slice(0, 140)}
+                </div>
+              )}
 
               {status === 'error' && errorMessage && (
                 <div className="max-w-sm rounded-2xl border border-amber-400/30 bg-[#120d19]/92 p-3.5 text-left backdrop-blur-xl shadow-2xl">

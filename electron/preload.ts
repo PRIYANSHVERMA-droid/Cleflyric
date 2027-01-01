@@ -90,6 +90,10 @@ const api = {
       ipcRenderer.invoke('ai:get-cached-visualizer', trackId),
     generateVisualizer: (params: Record<string, unknown>) =>
       ipcRenderer.invoke('ai:generate-visualizer', params),
+    generateSceneImage: (params: Record<string, unknown>) =>
+      ipcRenderer.invoke('ai:generate-scene-image', params),
+    generateShader: (params: Record<string, unknown>) =>
+      ipcRenderer.invoke('ai:generate-shader', params),
     listCachedVisualizers: () => ipcRenderer.invoke('ai:list-cached-visualizers'),
     setVisualizerLocked: (trackId: string, locked: boolean) =>
       ipcRenderer.invoke('ai:set-visualizer-locked', trackId, locked),

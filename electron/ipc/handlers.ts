@@ -33,6 +33,8 @@ import {
   clearAiApiKey,
   clearAiVisualizerCache,
   deleteCachedAiVisualizer,
+  generateAiSceneImage,
+  generateAiShader,
   generateAiVisualizer,
   getAiKeyStatus,
   getCachedAiVisualizer,
@@ -40,6 +42,8 @@ import {
   setAiApiKey,
   setAiVisualizerLocked,
   testAiConnection,
+  type AiGenerateSceneImageParams,
+  type AiGenerateShaderParams,
   type AiGenerateVisualizerParams,
   type AiProviderId,
 } from '../services/aiVisualizer';
@@ -343,6 +347,22 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
       return { ok: false, error: 'Invalid generation request.' };
     }
     return generateAiVisualizer(params as AiGenerateVisualizerParams);
+  });
+
+  ipcMain.handle('ai:generate-scene-image', async (event, params: unknown) => {
+    assertTrustedSender(event);
+    if (!params || typeof params !== 'object') {
+      return { ok: false, error: 'Invalid scene image request.' };
+    }
+    return generateAiSceneImage(params as AiGenerateSceneImageParams);
+  });
+
+  ipcMain.handle('ai:generate-shader', async (event, params: unknown) => {
+    assertTrustedSender(event);
+    if (!params || typeof params !== 'object') {
+      return { ok: false, error: 'Invalid shader request.' };
+    }
+    return generateAiShader(params as AiGenerateShaderParams);
   });
 
   ipcMain.handle('ai:list-cached-visualizers', (event) => {

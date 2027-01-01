@@ -28,6 +28,9 @@ const KineticFlowStage = lazy(() =>
 const AiGenesisStage = lazy(() =>
   import('@/features/visualizers/ai/AiGenesisStage').then((m) => ({ default: m.AiGenesisStage }))
 );
+const SectionWavesStage = lazy(() =>
+  import('./SectionWavesStage').then((m) => ({ default: m.SectionWavesStage }))
+);
 
 interface VisualEngineProps {
   modeOverride?: VisualizerMode;
@@ -147,6 +150,7 @@ export const VisualEngine = memo(function VisualEngine({
   const isCustomStageTheme =
     effectiveMode === 'kinetic-flow' ||
     effectiveMode === 'ai-genesis' ||
+    effectiveMode === 'plasma-wave' ||
     installedTheme?.renderKind === 'stage';
   const preserveCamera =
     effectiveMode === 'party' ||
@@ -246,6 +250,8 @@ export const VisualEngine = memo(function VisualEngine({
               <KineticFlowStage />
             ) : effectiveMode === 'ai-genesis' && !coreOverride ? (
               <AiGenesisStage />
+            ) : effectiveMode === 'plasma-wave' && !coreOverride ? (
+              <SectionWavesStage />
             ) : effectiveInstalledTheme ? (
               <DynamicStageTheme
                 key={`${effectiveInstalledTheme.id}@${effectiveInstalledTheme.version}`}
