@@ -165,6 +165,11 @@ function buildAppMenu(): void {
           accelerator: 'CmdOrCtrl+6',
           click: () => sendShortcut('viz-kinetic-flow'),
         },
+        {
+          label: 'Genesis AI',
+          accelerator: 'CmdOrCtrl+7',
+          click: () => sendShortcut('viz-ai-genesis'),
+        },
       ],
     },
     {
@@ -255,6 +260,10 @@ function createTray(): void {
       {
         label: 'Visualizer: Kinetic Flow',
         click: () => sendShortcut('viz-kinetic-flow'),
+      },
+      {
+        label: 'Visualizer: Genesis AI',
+        click: () => sendShortcut('viz-ai-genesis'),
       },
       { type: 'separator' },
       {

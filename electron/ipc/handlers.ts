@@ -30,6 +30,20 @@ import {
 } from '../services/ytmusic';
 import { loadSettings, saveSettings, StoredSettings } from '../services/store';
 import {
+  clearAiApiKey,
+  clearAiVisualizerCache,
+  deleteCachedAiVisualizer,
+  generateAiVisualizer,
+  getAiKeyStatus,
+  getCachedAiVisualizer,
+  listCachedAiVisualizers,
+  setAiApiKey,
+  setAiVisualizerLocked,
+  testAiConnection,
+  type AiGenerateVisualizerParams,
+  type AiProviderId,
+} from '../services/aiVisualizer';
+import {
   fetchThemeCatalog,
   installTheme,
   listInstalledThemes,
@@ -282,6 +296,79 @@ export function registerIpcHandlers(getMainWindow: () => BrowserWindow | null): 
   ipcMain.handle('themes:open-folder', async (event) => {
     assertTrustedSender(event);
     await openThemesFolder();
+  });
+
+  // Genesis AI Visualizer (BYOK Key Vault + Multi-Provider Generation + Local Cache)
+  const isAiProvider = (value: unknown): value is AiProviderId =>
+    value === 'google' || value === 'openai' || value === 'anthropic';
+
+  ipcMain.handle('ai:get-key-status', (event) => {
+    assertTrustedSender(event);
+    return getAiKeyStatus();
+  });
+
+  ipcMain.handle('ai:set-api-key', (event, provider: unknown, apiKey: unknown) => {
+    assertTrustedSender(event);
+    if (!isAiProvider(provider) || typeof apiKey !== 'string') {
+      return { ok: false, status: getAiKeyStatus(), error: 'Invalid AI provider or API key.' };
+    }
+    return setAiApiKey(provider, apiKey);
+  });
+
+  ipcMain.handle('ai:clear-api-key', (event, provider: unknown) => {
+    assertTrustedSender(event);
+    if (!isAiProvider(provider)) {
+      return { ok: false, status: getAiKeyStatus() };
+    }
+    return clearAiApiKey(provider);
+  });
+
+  ipcMain.handle('ai:test-connection', async (event, provider: unknown, model?: unknown) => {
+    assertTrustedSender(event);
+    if (!isAiProvider(provider)) {
+      return { ok: false, message: 'Invalid AI provider.' };
+    }
+    return testAiConnection(provider, typeof model === 'string' ? model : undefined);
+  });
+
+  ipcMain.handle('ai:get-cached-visualizer', (event, trackId: unknown) => {
+    assertTrustedSender(event);
+    if (typeof trackId !== 'string' || !trackId.trim()) return null;
+    return getCachedAiVisualizer(trackId.trim());
+  });
+
+  ipcMain.handle('ai:generate-visualizer', async (event, params: unknown) => {
+    assertTrustedSender(event);
+    if (!params || typeof params !== 'object') {
+      return { ok: false, error: 'Invalid generation request.' };
+    }
+    return generateAiVisualizer(params as AiGenerateVisualizerParams);
+  });
+
+  ipcMain.handle('ai:list-cached-visualizers', (event) => {
+    assertTrustedSender(event);
+    return listCachedAiVisualizers();
+  });
+
+  ipcMain.handle('ai:set-visualizer-locked', (event, trackId: unknown, locked: unknown) => {
+    assertTrustedSender(event);
+    if (typeof trackId !== 'string' || typeof locked !== 'boolean') {
+      return { ok: false };
+    }
+    return setAiVisualizerLocked(trackId, locked);
+  });
+
+  ipcMain.handle('ai:delete-cached-visualizer', (event, trackId: unknown) => {
+    assertTrustedSender(event);
+    if (typeof trackId !== 'string' || !trackId.trim()) {
+      return { ok: false };
+    }
+    return deleteCachedAiVisualizer(trackId.trim());
+  });
+
+  ipcMain.handle('ai:clear-cache', (event, keepLocked?: unknown) => {
+    assertTrustedSender(event);
+    return clearAiVisualizerCache(typeof keepLocked === 'boolean' ? keepLocked : true);
   });
 
   // System

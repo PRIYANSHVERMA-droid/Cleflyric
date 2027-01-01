@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, ExternalLink, FolderOpen, LogOut, Shield, Sliders, Sparkles, Store, X } from 'lucide-react';
 import { CopyableUrlBox, SPOTIFY_REDIRECT_URI } from '@/components/common/CopyableUrlBox';
+import { AiSettingsCard } from '@/components/settings/AiSettingsCard';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
@@ -907,6 +908,9 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Genesis AI Visualizer (BYOK Key Vault & Provider Studio) */}
+        <AiSettingsCard />
 
         {/* Licensed Lyrics Provider */}
         <div className="glass-surface rounded-3xl p-6 space-y-4">

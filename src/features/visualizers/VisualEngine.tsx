@@ -25,6 +25,9 @@ const StarScene = lazy(() => import('./scenes/StarScene'));
 const KineticFlowStage = lazy(() =>
   import('@/features/lyrics/KineticFlowStage').then((m) => ({ default: m.KineticFlowStage }))
 );
+const AiGenesisStage = lazy(() =>
+  import('@/features/visualizers/ai/AiGenesisStage').then((m) => ({ default: m.AiGenesisStage }))
+);
 
 interface VisualEngineProps {
   modeOverride?: VisualizerMode;
@@ -143,6 +146,7 @@ export const VisualEngine = memo(function VisualEngine({
 
   const isCustomStageTheme =
     effectiveMode === 'kinetic-flow' ||
+    effectiveMode === 'ai-genesis' ||
     installedTheme?.renderKind === 'stage';
   const preserveCamera =
     effectiveMode === 'party' ||
@@ -240,6 +244,8 @@ export const VisualEngine = memo(function VisualEngine({
           <Suspense fallback={<div className="pointer-events-none absolute inset-0" style={{ background: backdropGradient }} />}>
             {effectiveMode === 'kinetic-flow' && !coreOverride ? (
               <KineticFlowStage />
+            ) : effectiveMode === 'ai-genesis' && !coreOverride ? (
+              <AiGenesisStage />
             ) : effectiveInstalledTheme ? (
               <DynamicStageTheme
                 key={`${effectiveInstalledTheme.id}@${effectiveInstalledTheme.version}`}

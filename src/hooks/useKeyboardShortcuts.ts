@@ -89,6 +89,10 @@ export function useKeyboardShortcuts(
           setVisualizer('kinetic-flow');
           setRoute('now-playing');
           break;
+        case 'viz-ai-genesis':
+          setVisualizer('ai-genesis');
+          setRoute('now-playing');
+          break;
         case 'open-settings':
           setRoute('settings');
           break;
@@ -169,6 +173,9 @@ export function useKeyboardShortcuts(
         if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
       } else if (e.key === '6') {
         setVisualizer('kinetic-flow');
+        if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
+      } else if (e.key === '7') {
+        setVisualizer('ai-genesis');
         if (useCleflyricStore.getState().route === 'lyrics') setRoute('now-playing');
       } else if (e.key === ' ') {
         if (

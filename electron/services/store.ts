@@ -44,6 +44,34 @@ export interface StoredSettings {
   showStartupAnimation: boolean;
   onboardingCompleted: boolean;
   themeCatalogUrl: string;
+  aiProvider: 'google' | 'openai' | 'anthropic';
+  aiModels: {
+    google: string;
+    openai: string;
+    anthropic: string;
+  };
+  aiIncludeArtworkVision: boolean;
+  aiShowLyricsOverlay: boolean;
+}
+
+export const DEFAULT_AI_MODELS = {
+  google: 'gemini-3.5-flash-lite',
+  openai: 'gpt-4o-mini',
+  anthropic: 'claude-3-5-haiku-latest',
+};
+
+const LEGACY_GOOGLE_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+]);
+
+function normalizeGoogleModel(model: unknown): string {
+  if (typeof model !== 'string' || !model.trim()) return DEFAULT_AI_MODELS.google;
+  const trimmed = model.trim();
+  if (LEGACY_GOOGLE_MODELS.has(trimmed)) return DEFAULT_AI_MODELS.google;
+  return trimmed;
 }
 
 export const DEFAULT_SETTINGS: StoredSettings = {
@@ -72,6 +100,10 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   showStartupAnimation: true,
   onboardingCompleted: false,
   themeCatalogUrl: '',
+  aiProvider: 'google',
+  aiModels: { ...DEFAULT_AI_MODELS },
+  aiIncludeArtworkVision: true,
+  aiShowLyricsOverlay: true,
 };
 
 let cachedSettings: StoredSettings | null = null;
@@ -109,6 +141,11 @@ export function loadSettings(): StoredSettings {
     cachedSettings = {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      aiModels: {
+        ...DEFAULT_AI_MODELS,
+        ...(parsed.aiModels ?? {}),
+        google: normalizeGoogleModel(parsed.aiModels?.google),
+      },
       defaultVisualizer:
         (normalizedDefault as StoredSettings['defaultVisualizer']) ??
         DEFAULT_SETTINGS.defaultVisualizer,
@@ -173,6 +210,34 @@ export function saveSettings(partial: Partial<StoredSettings>): StoredSettings {
       typeof partial.themeCatalogUrl === 'string'
         ? partial.themeCatalogUrl.trim()
         : current.themeCatalogUrl,
+    aiProvider:
+      partial.aiProvider === 'google' ||
+      partial.aiProvider === 'openai' ||
+      partial.aiProvider === 'anthropic'
+        ? partial.aiProvider
+        : current.aiProvider,
+    aiModels: {
+      google:
+        typeof partial.aiModels?.google === 'string' && partial.aiModels.google.trim()
+          ? partial.aiModels.google.trim()
+          : normalizeGoogleModel(current.aiModels.google),
+      openai:
+        typeof partial.aiModels?.openai === 'string' && partial.aiModels.openai.trim()
+          ? partial.aiModels.openai.trim()
+          : current.aiModels.openai,
+      anthropic:
+        typeof partial.aiModels?.anthropic === 'string' && partial.aiModels.anthropic.trim()
+          ? partial.aiModels.anthropic.trim()
+          : current.aiModels.anthropic,
+    },
+    aiIncludeArtworkVision:
+      typeof partial.aiIncludeArtworkVision === 'boolean'
+        ? partial.aiIncludeArtworkVision
+        : current.aiIncludeArtworkVision,
+    aiShowLyricsOverlay:
+      typeof partial.aiShowLyricsOverlay === 'boolean'
+        ? partial.aiShowLyricsOverlay
+        : current.aiShowLyricsOverlay,
   };
   cachedSettings = next;
   const file = path.join(getDataDir(), 'settings.json');

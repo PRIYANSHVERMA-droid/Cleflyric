@@ -4,7 +4,8 @@ export type CoreVisualizerMode =
   | 'lyrics'
   | 'universe'
   | 'star'
-  | 'kinetic-flow';
+  | 'kinetic-flow'
+  | 'ai-genesis';
 
 export type KnownVisualizerMode =
   | CoreVisualizerMode
@@ -261,6 +262,202 @@ export interface LyricsResult {
   notice?: string;
 }
 
+export type AiProviderId = 'google' | 'openai' | 'anthropic';
+
+export interface AiProviderModels {
+  google: string;
+  openai: string;
+  anthropic: string;
+}
+
+export interface AiKeySlotStatus {
+  configured: boolean;
+  masked: string;
+}
+
+export type AiKeyStatusMap = Record<AiProviderId, AiKeySlotStatus>;
+
+export type AiTypographyFont =
+  | 'syne'
+  | 'oswald'
+  | 'playfair'
+  | 'cormorant'
+  | 'cinzel'
+  | 'bricolage'
+  | 'jetbrains'
+  | 'dancing'
+  | 'caveat'
+  | 'jakarta'
+  | 'special-elite';
+
+export type AiTypographyMotion =
+  | 'kinetic-slam'
+  | 'float-mist'
+  | 'editorial-rise'
+  | 'glitch-pulse'
+  | 'typewriter-echo'
+  | 'cinema-fade'
+  | 'wave-drift';
+
+export type AiTypographyLayout =
+  | 'center-hero'
+  | 'bottom-cinema'
+  | 'lower-third-left'
+  | 'editorial-split';
+
+export interface AiTypographySpec {
+  fontFamily: AiTypographyFont;
+  motionStyle: AiTypographyMotion;
+  layout: AiTypographyLayout;
+  uppercase: boolean;
+  italic: boolean;
+  letterSpacingEm: number;
+  accentColor: string;
+  textColor: string;
+  glowColor: string;
+  beatScale: number;
+}
+
+export type Ai3dWorldId =
+  | 'obsidian-monolith'
+  | 'glass-gallery'
+  | 'celestial-orrery'
+  | 'cyber-grid-vault'
+  | 'cathedral-sanctum'
+  | 'monsoon-mirror'
+  | 'sakura-lanterns'
+  | 'liquid-mercury';
+
+export type AiCameraFlightId =
+  | 'orbit-cinema'
+  | 'dolly-push'
+  | 'low-hero'
+  | 'fly-through'
+  | 'pendulum-sway'
+  | 'whip-cut';
+
+export type AiKineticEngineId =
+  | 'z-tunnel'
+  | 'spatial-board'
+  | 'particle-forge'
+  | 'constellation-chart'
+  | 'editorial-collage';
+
+export type AiCueEffectId =
+  | 'shockwave'
+  | 'shatter-burst'
+  | 'camera-punch'
+  | 'bloom-surge'
+  | 'golden-flare'
+  | 'chroma-glitch'
+  | 'slow-breath';
+
+export interface AiActPalette {
+  bg: string;
+  primary: string;
+  secondary: string;
+  accent: string;
+  highlight: string;
+}
+
+export interface AiFilmAct {
+  id: string;
+  startSec: number;
+  endSec: number;
+  actTitle: string;
+  lyricQuote: string;
+  emotionalTone: string;
+  motifKeyword: string;
+  world3d: Ai3dWorldId;
+  cameraFlight: AiCameraFlightId;
+  kineticEngine: AiKineticEngineId;
+  palette: AiActPalette;
+  bloomStrength: number; // 0.45..1.65
+  cameraSpeed: number; // 0.3..1.4
+  particleDensity: number; // 0.4..1.4
+  showAlbumMonolith: boolean;
+}
+
+export interface AiLyricCue {
+  timeSec: number;
+  lyricSnippet: string;
+  emphasisWords: string[];
+  effect: AiCueEffectId;
+}
+
+export interface AiVisualizerPalette {
+  bg: string;
+  primary: string;
+  secondary: string;
+  accent: string;
+  highlight: string;
+}
+
+export interface AiSongVisualizerBundle {
+  schemaVersion: 5;
+  trackId: string;
+  trackTitle: string;
+  trackArtist: string;
+  provider: AiProviderId;
+  model: string;
+  createdAt: string;
+  locked?: boolean;
+  conceptTitle: string;
+  visualStyle: string;
+  songMeaning: string;
+  emotionalArc: string;
+  moodSummary: string;
+  defaultKineticEngine: AiKineticEngineId;
+  palette: AiVisualizerPalette;
+  typography: AiTypographySpec;
+  acts: AiFilmAct[];
+  lyricCues: AiLyricCue[];
+  customPrompt?: string;
+}
+
+export interface AiCachedVisualizerSummary {
+  trackId: string;
+  trackTitle: string;
+  trackArtist: string;
+  conceptTitle: string;
+  visualStyle: string;
+  provider: AiProviderId;
+  model: string;
+  createdAt: string;
+  locked: boolean;
+}
+
+export interface AiGenerateVisualizerParams {
+  trackId: string;
+  title: string;
+  artist: string;
+  album?: string;
+  durationMs?: number;
+  albumArtUrl?: string;
+  palette?: ArtworkPalette;
+  bpm?: number;
+  energy?: number;
+  vibeLabel?: string;
+  lyricsSample?: Array<{ timeMs: number | null; text: string }>;
+  providerOverride?: AiProviderId;
+  modelOverride?: string;
+  customPrompt?: string;
+  forceRegenerate?: boolean;
+  repairContext?: {
+    previousCode: string;
+    errorMessage: string;
+  };
+}
+
+export interface AiGenerateVisualizerResult {
+  ok: boolean;
+  bundle?: AiSongVisualizerBundle;
+  fromCache?: boolean;
+  fallbackUsed?: boolean;
+  error?: string;
+  errorCode?: 'no-key' | 'rate-limit' | 'auth' | 'network' | 'invalid-output' | 'unknown';
+}
+
 export interface CleflyricSettings {
   themePreset: ThemePreset;
   defaultVisualizer: VisualizerMode;
@@ -287,6 +484,10 @@ export interface CleflyricSettings {
   showStartupAnimation: boolean;
   onboardingCompleted?: boolean;
   themeCatalogUrl: string;
+  aiProvider: AiProviderId;
+  aiModels: AiProviderModels;
+  aiIncludeArtworkVision: boolean;
+  aiShowLyricsOverlay: boolean;
 }
 
 export interface WindowStateInfo {
@@ -396,6 +597,31 @@ export interface CleflyricElectronAPI {
     uninstall: (themeId: string) => Promise<{ ok: boolean; error?: string }>;
     openThemesFolder: () => Promise<void>;
     onProgress: (callback: (progress: ThemeDownloadProgress) => void) => () => void;
+  };
+  ai: {
+    getKeyStatus: () => Promise<AiKeyStatusMap>;
+    setApiKey: (
+      provider: AiProviderId,
+      apiKey: string
+    ) => Promise<{ ok: boolean; status: AiKeyStatusMap; error?: string }>;
+    clearApiKey: (
+      provider: AiProviderId
+    ) => Promise<{ ok: boolean; status: AiKeyStatusMap }>;
+    testConnection: (
+      provider: AiProviderId,
+      model?: string
+    ) => Promise<{ ok: boolean; message: string; latencyMs?: number }>;
+    getCachedVisualizer: (trackId: string) => Promise<AiSongVisualizerBundle | null>;
+    generateVisualizer: (
+      params: AiGenerateVisualizerParams
+    ) => Promise<AiGenerateVisualizerResult>;
+    listCachedVisualizers: () => Promise<AiCachedVisualizerSummary[]>;
+    setVisualizerLocked: (
+      trackId: string,
+      locked: boolean
+    ) => Promise<{ ok: boolean; locked?: boolean }>;
+    deleteCachedVisualizer: (trackId: string) => Promise<{ ok: boolean }>;
+    clearCache: (keepLocked?: boolean) => Promise<{ ok: boolean; removedCount: number }>;
   };
   system: {
     fetchImageDataUrl: (url: string) => Promise<{ ok: boolean; dataUrl?: string; error?: string }>;

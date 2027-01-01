@@ -39,4 +39,12 @@ export const DEFAULT_CLIENT_SETTINGS = {
   showStartupAnimation: true,
   onboardingCompleted: false,
   themeCatalogUrl: '',
+  aiProvider: 'google' as const,
+  aiModels: {
+    google: 'gemini-3.5-flash-lite',
+    openai: 'gpt-4o-mini',
+    anthropic: 'claude-3-5-haiku-latest',
+  },
+  aiIncludeArtworkVision: true,
+  aiShowLyricsOverlay: true,
 };

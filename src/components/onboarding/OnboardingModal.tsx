@@ -6,9 +6,11 @@ import {
   ArrowRight,
   CheckCircle2,
   ExternalLink,
+  KeyRound,
   Music2,
   ShieldCheck,
   Sparkles,
+  WandSparkles,
   Wifi,
   X,
 } from 'lucide-react';
@@ -17,9 +19,16 @@ import { GlassActionButton } from '@/components/liquid-glass/glass-action-button
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { CleflyricLogo } from '@/components/ui/CleflyricLogo';
+import { AI_PROVIDER_LIST, AI_PROVIDERS } from '@/features/visualizers/ai/aiProviders';
 import { getElectronAPI } from '@/services/electronBridge';
 import { useCleflyricStore } from '@/store/useCleflyricStore';
-import { AmbientLineStyle, PerformanceMode, VisualizerMode } from '@/types/cleflyric';
+import {
+  AiKeyStatusMap,
+  AiProviderId,
+  AmbientLineStyle,
+  PerformanceMode,
+  VisualizerMode,
+} from '@/types/cleflyric';
 import { CORE_THEME_REGISTRY } from '@/utils/themeRegistry';
 import { modalVariants, overlayTransition } from '@/utils/motion';
 
@@ -58,18 +67,69 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
   const setYtMusicStatus = useCleflyricStore((s) => s.setYtMusicStatus);
   const platform = useCleflyricStore((s) => s.windowState.platform);
 
-  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [providerTab, setProviderTab] = useState<'spotify' | 'ytmusic'>('spotify');
   const [clientIdInput, setClientIdInput] = useState(settings.spotifyClientId || '');
   const [error, setError] = useState<string | null>(null);
+  const [aiProviderTab, setAiProviderTab] = useState<AiProviderId>(settings.aiProvider || 'google');
+  const [aiKeyInput, setAiKeyInput] = useState('');
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiKeyStatus, setAiKeyStatus] = useState<AiKeyStatusMap>({
+    google: { configured: false, masked: '' },
+    openai: { configured: false, masked: '' },
+    anthropic: { configured: false, masked: '' },
+  });
 
   useEffect(() => {
     if (open) {
       setStep(0);
       setError(null);
       setClientIdInput(settings.spotifyClientId || '');
+      setAiKeyInput('');
+      setAiProviderTab(settings.aiProvider || 'google');
+      if (api?.ai) {
+        void api.ai.getKeyStatus().then(setAiKeyStatus);
+      }
     }
-  }, [open, settings.spotifyClientId]);
+  }, [api, open, settings.aiProvider, settings.spotifyClientId]);
+
+  const anyAiKeySaved =
+    aiKeyStatus.google.configured ||
+    aiKeyStatus.openai.configured ||
+    aiKeyStatus.anthropic.configured;
+
+  const openExternalUrl = (url: string) => {
+    if (api) void api.system.openExternal(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleSaveAiKey = async () => {
+    if (!api?.ai) {
+      toast.error('Desktop app bridge is unavailable in browser preview.');
+      return;
+    }
+    const trimmed = aiKeyInput.trim();
+    if (trimmed.length < 10) {
+      toast.error('Paste your full API key first.');
+      return;
+    }
+    setAiSaving(true);
+    try {
+      const res = await api.ai.setApiKey(aiProviderTab, trimmed);
+      if (!res.ok) {
+        toast.error('Could not save API key', { description: res.error });
+        return;
+      }
+      setAiKeyStatus(res.status);
+      setAiKeyInput('');
+      await updateSettings({ aiProvider: aiProviderTab }, { persist: true });
+      toast.success(`${AI_PROVIDERS[aiProviderTab].shortName} key saved`, {
+        description: 'Genesis AI is now ready to generate custom visuals for every song.',
+      });
+    } finally {
+      setAiSaving(false);
+    }
+  };
 
   const isLinux = platform === 'linux';
   const connected = connectionStatus.connected || ytMusicStatus.connected;
@@ -179,7 +239,7 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
               <div className="flex items-center gap-3">
                 <CleflyricLogo className="h-6 w-6 shrink-0" label="CLEFLYRIC" />
                 <div className="flex items-center gap-1.5">
-                  {[0, 1, 2].map((i) => (
+                  {[0, 1, 2, 3].map((i) => (
                     <span
                       key={i}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -193,7 +253,7 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
                   ))}
                 </div>
                 <span className="ml-1 font-mono text-[11px] text-white/50">
-                  Step {step + 1} of 3
+                  Step {step + 1} of 4
                 </span>
               </div>
 
@@ -237,9 +297,9 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                         <Sparkles className="mb-2.5 h-5 w-5 text-violet-glow" />
-                        <div className="text-sm font-semibold text-white">6 Core Worlds + Store</div>
+                        <div className="text-sm font-semibold text-white">Genesis AI + Core Worlds</div>
                         <p className="mt-1 text-xs leading-relaxed text-white/55">
-                          Six built-in visualizers plus 20 downloadable Theme Store packs.
+                          Per-song AI motion graphics (BYOK), 7 built-in worlds, plus Theme Store packs.
                         </p>
                       </div>
                       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -450,6 +510,128 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
 
                 {step === 2 && (
                   <motion.div
+                    key="step-ai-byok"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-200 mb-2">
+                        <WandSparkles className="h-3 w-3" />
+                        Optional &bull; Free Google Tier Supported
+                      </div>
+                      <h2 className="font-display text-2xl font-bold text-white">
+                        Unlock Genesis AI Visualizer
+                      </h2>
+                      <p className="mt-1 text-xs text-white/65 leading-relaxed">
+                        Genesis AI builds unique motion graphics and GPU shaders for every song you
+                        play. Bring your own free <strong className="text-white">Google AI Studio</strong>{' '}
+                        key (or plug in <strong className="text-white">OpenAI</strong> /{' '}
+                        <strong className="text-white">Anthropic</strong>). Cached forever on your device.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {AI_PROVIDER_LIST.map((prov) => {
+                        const selected = aiProviderTab === prov.id;
+                        const saved = aiKeyStatus[prov.id].configured;
+                        return (
+                          <button
+                            key={prov.id}
+                            type="button"
+                            onClick={() => {
+                              setAiProviderTab(prov.id);
+                              setAiKeyInput('');
+                            }}
+                            className={`rounded-xl border p-2.5 text-left transition-colors ${
+                              selected
+                                ? 'border-violet-400/60 bg-violet-600/20 text-white'
+                                : 'border-white/10 bg-white/[0.03] text-white/75 hover:border-white/20 hover:text-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold truncate">{prov.shortName}</span>
+                              {saved && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />}
+                            </div>
+                            <span
+                              className={`mt-1 inline-block rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
+                                prov.isFreeTierAvailable
+                                  ? 'bg-emerald-500/20 text-emerald-200'
+                                  : 'bg-white/10 text-white/60'
+                              }`}
+                            >
+                              {prov.badge}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-2xl border border-white/10 bg-black/35 p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-white/90">
+                          How to get your {AI_PROVIDERS[aiProviderTab].shortName} key
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openExternalUrl(AI_PROVIDERS[aiProviderTab].keyConsoleUrl)}
+                          className="inline-flex items-center gap-1 rounded-full border border-violet-400/40 bg-violet-600/25 px-2.5 py-1 text-[11px] font-semibold text-violet-100 hover:bg-violet-600/35 transition-colors"
+                        >
+                          <span>{AI_PROVIDERS[aiProviderTab].keyConsoleLabel}</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <ol className="space-y-1 text-xs text-white/65 list-decimal list-inside leading-relaxed">
+                        {AI_PROVIDERS[aiProviderTab].setupSteps.map((s, idx) => (
+                          <li key={idx}>{s}</li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <div className="relative flex-1">
+                        <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                        <input
+                          type="password"
+                          value={aiKeyInput}
+                          onChange={(e) => setAiKeyInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void handleSaveAiKey();
+                          }}
+                          placeholder={
+                            aiKeyStatus[aiProviderTab].configured
+                              ? `Saved (${aiKeyStatus[aiProviderTab].masked}) — paste to replace`
+                              : `Paste key (${AI_PROVIDERS[aiProviderTab].keyPlaceholder})`
+                          }
+                          className="w-full rounded-xl border border-white/12 bg-black/45 pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-white/35 focus:border-violet-400 focus:outline-none"
+                        />
+                      </div>
+                      <GlassButton
+                        size="md"
+                        material="tinted"
+                        disabled={aiSaving || aiKeyInput.trim().length < 10}
+                        className="bg-violet-600 text-white shrink-0"
+                        onClick={() => void handleSaveAiKey()}
+                      >
+                        {aiSaving ? 'Saving…' : 'Save Key'}
+                      </GlassButton>
+                    </div>
+
+                    {anyAiKeySaved && (
+                      <div className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/12 px-3.5 py-2 text-xs text-emerald-200">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>
+                          API key encrypted &amp; ready! You can pick <strong>Genesis AI</strong> on the next step or switch keys anytime in Settings.
+                        </span>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+
+                {step === 3 && (
+                  <motion.div
                     key="step-personalize"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -560,7 +742,7 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
                   material="clear"
                   icon={<ArrowLeft />}
                   iconPosition="start"
-                  onClick={() => setStep((s) => (s === 2 ? 1 : 0))}
+                  onClick={() => setStep((s) => (s === 3 ? 2 : s === 2 ? 1 : 0))}
                 >
                   Back
                 </GlassButton>
@@ -578,13 +760,22 @@ export function OnboardingModal({ open, onComplete, onConnected }: OnboardingMod
                     Skip for now
                   </GlassButton>
                 )}
-                {step < 2 ? (
+                {step === 2 && !anyAiKeySaved && (
+                  <GlassButton
+                    size="md"
+                    material="clear"
+                    onClick={() => setStep(3)}
+                  >
+                    Skip for now
+                  </GlassButton>
+                )}
+                {step < 3 ? (
                   <GlassButton
                     size="md"
                     material="tinted"
                     className="bg-violet-600 text-white"
                     icon={<ArrowRight />}
-                    onClick={() => setStep((s) => (s === 0 ? 1 : 2))}
+                    onClick={() => setStep((s) => (s === 0 ? 1 : s === 1 ? 2 : 3))}
                   >
                     {step === 0 ? 'Get Started' : 'Continue'}
                   </GlassButton>

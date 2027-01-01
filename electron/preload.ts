@@ -79,6 +79,24 @@ const api = {
       return () => ipcRenderer.removeListener('themes:download-progress', listener);
     },
   },
+  ai: {
+    getKeyStatus: () => ipcRenderer.invoke('ai:get-key-status'),
+    setApiKey: (provider: string, apiKey: string) =>
+      ipcRenderer.invoke('ai:set-api-key', provider, apiKey),
+    clearApiKey: (provider: string) => ipcRenderer.invoke('ai:clear-api-key', provider),
+    testConnection: (provider: string, model?: string) =>
+      ipcRenderer.invoke('ai:test-connection', provider, model),
+    getCachedVisualizer: (trackId: string) =>
+      ipcRenderer.invoke('ai:get-cached-visualizer', trackId),
+    generateVisualizer: (params: Record<string, unknown>) =>
+      ipcRenderer.invoke('ai:generate-visualizer', params),
+    listCachedVisualizers: () => ipcRenderer.invoke('ai:list-cached-visualizers'),
+    setVisualizerLocked: (trackId: string, locked: boolean) =>
+      ipcRenderer.invoke('ai:set-visualizer-locked', trackId, locked),
+    deleteCachedVisualizer: (trackId: string) =>
+      ipcRenderer.invoke('ai:delete-cached-visualizer', trackId),
+    clearCache: (keepLocked = true) => ipcRenderer.invoke('ai:clear-cache', keepLocked),
+  },
   system: {
     fetchImageDataUrl: (url: string) => ipcRenderer.invoke('system:fetch-image-data-url', url),
     openExternal: (url: string) => ipcRenderer.invoke('system:open-external', url),

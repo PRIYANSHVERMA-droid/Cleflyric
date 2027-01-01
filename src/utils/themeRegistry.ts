@@ -206,6 +206,26 @@ export const CORE_THEME_REGISTRY: ThemeDefinition[] = [
     renderKind: 'stage',
     version: '1.1.0',
   },
+  {
+    id: 'ai-genesis',
+    label: 'Genesis AI',
+    shortLabel: 'AI',
+    title: 'GENESIS AI',
+    subtitle: 'Bespoke AI-Generated Motion Graphics For Every Song',
+    description:
+      'Brings your own free Google AI Studio, OpenAI, or Anthropic API key to craft unique, audio-reactive motion graphics, GPU shaders, and kinetic lyric direction for every single track — cached locally forever.',
+    tags: ['Per-Song AI', 'Motion Graphics', 'BYOK Free Tier'],
+    tintClass: 'from-violet-600/24 via-fuchsia-500/14 to-cyan-500/10',
+    iconName: 'WandSparkles',
+    icon: WandSparkles,
+    supportsLyricsOverlay: true,
+    supportsAudioReactivity: true,
+    performanceCost: 'medium',
+    isBuiltIn: true,
+    renderKind: 'stage',
+    isInteractive: true,
+    version: '1.0.0',
+  },
 ];
 
 export const CORE_THEME_IDS: ReadonlySet<string> = new Set(
